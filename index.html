@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tabernacle</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --gold-dark: #a07830;
+  --deep: #020C1A;
+  --surface: #0A2A4A;
+  --surface2: #0d2238;
+  --surface3: #153B63;
+  --border: rgba(21,59,99,0.8);
+  --border-bright: rgba(201,168,76,0.22);
+  --text: #F2F2F2;
+  --muted: #7a9bbf;
+  --accent: #1a6ea8;
+  --accent2: #2e8fbf;
+  --red: #e05555;
+  --green: #50c878;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:'Inter',sans-serif;background:var(--deep);color:var(--text);overflow:hidden}
+body{display:flex;flex-direction:column}
+
+/* TOPBAR */
+.topbar{height:56px;display:flex;align-items:center;padding:0 16px;gap:10px;background:#061422;border-bottom:1px solid rgba(21,59,99,0.9);flex-shrink:0;z-index:100;}
+.topbar-logo{font-family:'Cinzel',serif;font-size:16px;color:#F2F2F2;letter-spacing:1px;white-space:nowrap}
+.topbar-logo span{color:var(--muted);font-size:11px;font-family:'Inter',sans-serif;font-weight:300;margin-left:6px}
+.topbar-spacer{flex:1}
+.topbar-time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sync-status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:4px 10px;border-radius:20px;border:1px solid rgba(21,59,99,0.9);white-space:nowrap}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:.3s}
+.sync-dot.online{background:var(--green);box-shadow:0 0 6px rgba(80,200,120,0.5)}
+.sync-dot.syncing{background:var(--gold);animation:pulse 1s infinite}
+.sync-dot.error{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* MAIN LAYOUT */
+.main{display:flex;flex:1;overflow:hidden;position:relative}
+.sidebar{width:220px;background:#061422;border-right:1px solid rgba(21,59,99,0.9);display:flex;flex-direction:column;flex-shrink:0;transition:width .3s;overflow:hidden;}
+.sidebar.collapsed{width:56px}
+.sidebar-toggle{padding:12px 16px;display:flex;align-items:center;justify-content:flex-end;cursor:pointer;border-bottom:1px solid rgba(21,59,99,0.9);}
+.nav-group{padding:8px 0}
+.nav-label{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:1.5px;padding:6px 16px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;transition:all .2s;border-left:3px solid transparent;white-space:nowrap;overflow:hidden;font-size:14px;color:var(--muted);min-height:44px;}
+.nav-item:hover{background:rgba(21,59,99,0.5);color:var(--text)}
+.nav-item:active{background:rgba(21,59,99,0.7)}
+.nav-item.active{background:rgba(10,42,74,0.8);color:var(--gold);border-left-color:var(--gold)}
+.nav-item svg{flex-shrink:0;width:18px;height:18px}
+.nav-item span{overflow:hidden;text-overflow:ellipsis}
+.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-item span{opacity:0}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.page{display:none;flex:1;flex-direction:column;padding:20px;gap:16px;animation:fadeIn .3s}
+.page.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.page-title{font-family:'Cinzel',serif;font-size:20px;color:var(--gold)}
+.page-subtitle{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:16px}
+.card-sm{padding:12px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* STAT CARDS */
+.stat-card{background:var(--surface);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:14px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--c1),var(--c2));}
+.stat-card .stat-icon{font-size:22px;margin-bottom:6px}
+.stat-card .stat-value{font-size:24px;font-weight:700;color:var(--text);font-family:'Cinzel',serif}
+.stat-card .stat-label{font-size:11px;color:var(--muted);margin-top:2px}
+.stat-card .stat-sub{font-size:10px;color:var(--green);margin-top:4px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;min-height:38px;touch-action:manipulation;}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-dark));color:#000}
+.btn-gold:hover{opacity:.9;transform:translateY(-1px)}
+.btn-gold:active{opacity:.8;transform:translateY(0)}
+.btn-outline{background:transparent;border:1px solid rgba(21,59,99,0.9);color:var(--text)}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.btn-outline:active{background:rgba(201,168,76,0.1)}
+.btn-danger{background:rgba(224,85,85,0.15);border:1px solid rgba(224,85,85,0.3);color:var(--red)}
+.btn-danger:active{background:rgba(224,85,85,0.25)}
+.btn-sm{padding:6px 12px;font-size:12px;min-height:32px}
+.btn-icon{width:36px;height:36px;padding:0;justify-content:center;border-radius:var(--radius-sm)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.btn-purple{background:rgba(124,92,191,0.2);border:1px solid rgba(124,92,191,0.4);color:#a07ae8}
+.btn-purple:hover{background:rgba(124,92,191,0.3)}
+.btn-teal{background:rgba(29,158,117,0.2);border:1px solid rgba(29,158,117,0.4);color:#50c8a0}
+.btn-teal:hover{background:rgba(29,158,117,0.3)}
+.btn-green{background:rgba(80,200,120,0.2);border:1px solid rgba(80,200,120,0.4);color:var(--green)}
+.btn-green:hover{background:rgba(80,200,120,0.3)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-gold{background:rgba(201,168,76,0.15);color:var(--gold);border:1px solid rgba(201,168,76,0.3)}
+.badge-purple{background:rgba(124,92,191,0.15);color:#a07ae8;border:1px solid rgba(124,92,191,0.3)}
+.badge-blue{background:rgba(74,143,168,0.15);color:#6ab8d4;border:1px solid rgba(74,143,168,0.3)}
+.badge-green{background:rgba(80,200,120,0.15);color:var(--green);border:1px solid rgba(80,200,120,0.3)}
+.badge-red{background:rgba(224,85,85,0.15);color:var(--red);border:1px solid rgba(224,85,85,0.3)}
+
+/* INPUT */
+.input-group{display:flex;flex-direction:column;gap:6px}
+.input-group label{font-size:12px;color:var(--muted);font-weight:500}
+input,textarea,select{background:rgba(2,12,26,0.7);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);color:var(--text);font-family:'Inter',sans-serif;font-size:16px;padding:10px 14px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none;}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+select option{background:#0A2A4A}
+textarea{resize:vertical;min-height:80px}
+
+/* SONG CARD */
+.song-card{background:var(--surface);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.song-card:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.song-card:active{transform:translateY(0)}
+.song-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.song-meta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.song-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+
+/* CHORD DISPLAY */
+.chord-section{background:rgba(2,12,26,0.7);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.section-label{font-size:11px;font-weight:700;color:var(--accent2);letter-spacing:1px;text-transform:uppercase;margin:12px 0 6px}
+
+/* VIEW MODE TOGGLE */
+.view-mode-bar{display:flex;gap:4px;background:rgba(2,12,26,0.6);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:4px;flex-wrap:wrap;}
+.view-mode-btn{padding:7px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:.2s;white-space:nowrap;touch-action:manipulation;}
+.view-mode-btn:hover{color:var(--text)}
+.view-mode-btn.active{background:rgba(201,168,76,0.18);color:var(--gold)}
+
+/* NASHVILLE DISPLAY */
+.nashville-line{font-family:'Fira Code',monospace;font-size:13px;color:#a07ae8;margin:6px 0 0;letter-spacing:.5px;white-space:pre;}
+.nashville-numeral{display:inline-block;background:rgba(124,92,191,0.18);border:1px solid rgba(124,92,191,0.35);border-radius:4px;padding:1px 5px;font-size:12px;color:#c4a8f8;margin:0 2px;font-family:'Fira Code',monospace;}
+
+/* SCHEDULE */
+.schedule-item{background:var(--surface);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:14px;transition:.2s;}
+.schedule-item:hover{border-color:var(--gold)}
+.sched-date{text-align:center;min-width:44px}
+.sched-day{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:600}
+.sched-num{font-size:24px;font-weight:700;color:var(--gold);font-family:'Cinzel',serif;line-height:1}
+.sched-info{flex:1;min-width:0}
+.sched-title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* LINEUP CARD */
+.lineup-song{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(2,12,26,0.5);border-radius:var(--radius-sm);border:1px solid rgba(21,59,99,0.9);margin-bottom:8px;cursor:pointer;transition:.2s;}
+.lineup-song:hover{border-color:var(--gold)}
+.lineup-num{width:24px;height:24px;border-radius:50%;background:rgba(201,168,76,0.15);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--gold);flex-shrink:0}
+.lineup-info{flex:1;min-width:0}
+.lineup-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lineup-key{font-size:11px;color:var(--gold);font-family:'Fira Code',monospace}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:flex-end;justify-content:center;padding:0;}
+.modal-overlay.open{display:flex}
+.modal{background:#0A2A4A;border:1px solid rgba(21,59,99,0.95);border-radius:20px 20px 0 0;padding:24px 20px;width:100%;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:slideUpModal .3s;}
+@keyframes slideUpModal{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;margin:0 auto 20px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-title{font-family:'Cinzel',serif;font-size:17px;color:var(--gold)}
+.modal-form{display:flex;flex-direction:column;gap:14px}
+.modal-full{background:#061422;border:1px solid rgba(21,59,99,0.95);border-radius:20px 20px 0 0;padding:20px;width:100%;height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:slideUpModal .3s;}
+
+/* CHORD DIAGRAM */
+.chord-diagram-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.chord-diag{background:rgba(2,12,26,0.7);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:10px 8px;text-align:center;cursor:pointer;transition:.2s;}
+.chord-diag:hover{border-color:var(--gold)}
+.chord-diag-name{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px;font-family:'Fira Code',monospace}
+.chord-diag-desc{font-size:10px;color:var(--muted);margin-top:4px}
+.chord-svg-wrap{display:flex;justify-content:center;margin:4px 0}
+
+/* NASHVILLE PANEL */
+.nashville-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px}
+.nash-cell{background:rgba(2,12,26,0.7);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:10px 4px;text-align:center;}
+.nash-num{font-size:16px;font-weight:700;font-family:'Fira Code',monospace;color:#c4a8f8}
+.nash-chord{font-size:12px;color:var(--gold);margin-top:2px;font-family:'Fira Code',monospace}
+.nash-qual{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* MEMBER PHOTO */
+.member-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid rgba(201,168,76,0.3);flex-shrink:0;}
+.member-avatar-placeholder{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0;}
+.photo-upload-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:80px;height:80px;border-radius:50%;border:2px dashed rgba(201,168,76,0.4);background:rgba(2,12,26,0.5);cursor:pointer;font-size:24px;transition:.2s;margin:0 auto 10px;}
+.photo-upload-btn:hover{border-color:var(--gold);background:rgba(201,168,76,0.1)}
+.photo-preview{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);margin:0 auto 10px;display:block;cursor:pointer;}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:16px;left:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:#0A2A4A;border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;display:flex;align-items:center;gap:8px;animation:toastIn .3s;box-shadow:0 8px 24px rgba(2,12,26,0.6);}
+@keyframes toastIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.toast.success{border-color:rgba(80,200,120,0.4);color:var(--green)}
+.toast.error{border-color:rgba(224,85,85,0.4);color:var(--red)}
+.toast.info{border-color:rgba(201,168,76,0.4);color:var(--gold)}
+
+/* TRANSPOSE */
+.transpose-bar{display:flex;align-items:center;gap:10px;background:rgba(2,12,26,0.6);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:10px 12px;flex-wrap:wrap;gap:8px;}
+.transpose-label{font-size:12px;color:var(--muted);font-weight:500}
+.key-btn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(21,59,99,0.9);background:var(--surface);color:var(--text);font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;touch-action:manipulation;}
+.key-btn:hover{border-color:var(--gold);color:var(--gold)}
+.key-btn:active{transform:scale(0.95)}
+.key-btn.active{background:var(--gold);color:#000;border-color:var(--gold)}
+.semitone-ctrl{display:flex;align-items:center;gap:8px}
+.semitone-btn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(21,59,99,0.9);background:transparent;color:var(--text);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:.2s;touch-action:manipulation;}
+.semitone-btn:hover{border-color:var(--gold);color:var(--gold)}
+.semitone-btn:active{transform:scale(0.95)}
+.semitone-val{font-family:'Fira Code',monospace;font-size:14px;color:var(--gold);min-width:28px;text-align:center}
+
+/* METRONOME */
+.metronome-card{background:rgba(2,12,26,0.6);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:16px;}
+.metro-display{text-align:center;margin-bottom:16px;}
+.metro-bpm{font-family:'Cinzel',serif;font-size:52px;font-weight:700;color:var(--gold);line-height:1;}
+.metro-bpm-label{font-size:12px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+.metro-beat-dots{display:flex;justify-content:center;gap:10px;margin:16px 0;}
+.metro-dot{width:16px;height:16px;border-radius:50%;background:rgba(21,59,99,0.9);transition:all .08s;border:2px solid rgba(21,59,99,0.9);}
+.metro-dot.active{background:var(--gold);border-color:var(--gold);box-shadow:0 0 12px rgba(201,168,76,0.6);transform:scale(1.2);}
+.metro-dot.beat1.active{background:#e05555;border-color:#e05555;box-shadow:0 0 12px rgba(224,85,85,0.6);}
+.metro-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px;}
+.metro-btn{width:48px;height:48px;border-radius:50%;border:2px solid rgba(21,59,99,0.9);background:var(--surface);color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;touch-action:manipulation;}
+.metro-btn:hover{border-color:var(--gold);}
+.metro-btn:active{transform:scale(0.93);}
+.metro-play-btn{width:60px;height:60px;font-size:22px;background:linear-gradient(135deg,var(--gold),var(--gold-dark));color:#000;border:none;}
+.metro-play-btn.playing{background:linear-gradient(135deg,#e05555,#c03030);}
+.metro-bpm-slider{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:rgba(21,59,99,0.9);border-radius:3px;outline:none;border:none;padding:0;cursor:pointer;}
+.metro-bpm-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer;border:2px solid #000;}
+.metro-bpm-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer;border:2px solid #000;}
+.metro-time-btns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
+.metro-time-btn{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(21,59,99,0.9);color:var(--muted);background:transparent;transition:.2s;touch-action:manipulation;}
+.metro-time-btn.active{background:rgba(201,168,76,0.15);border-color:var(--gold);color:var(--gold);}
+.metro-tap-btn{padding:8px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;border:1px solid rgba(21,59,99,0.9);color:var(--text);background:rgba(21,59,99,0.3);transition:.2s;touch-action:manipulation;min-height:40px;}
+.metro-tap-btn:active{background:rgba(21,59,99,0.6);}
+
+/* YT EMBED */
+.yt-container{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:var(--radius);background:#000}
+.yt-container iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;border-radius:var(--radius)}
+.yt-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(2,12,26,0.8);border-radius:var(--radius);cursor:pointer;border:2px dashed rgba(21,59,99,0.9);transition:.2s;}
+.yt-placeholder:hover{border-color:var(--gold)}
+.yt-play{width:56px;height:56px;border-radius:50%;background:rgba(201,168,76,0.15);display:flex;align-items:center;justify-content:center;font-size:22px}
+
+/* SEARCH */
+.search-bar{display:flex;align-items:center;gap:10px;background:rgba(2,12,26,0.6);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:8px 12px;}
+.search-bar input{background:transparent;border:none;padding:0;font-size:16px}
+.search-bar svg{color:var(--muted);flex-shrink:0}
+
+/* CATEGORY PILL */
+.cat-pills{display:flex;gap:8px;flex-wrap:wrap}
+.cat-pill{padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid rgba(21,59,99,0.9);color:var(--muted);background:transparent;transition:.2s;touch-action:manipulation;white-space:nowrap;min-height:34px;}
+.cat-pill:hover{border-color:var(--gold);color:var(--gold)}
+.cat-pill.active{background:rgba(201,168,76,0.15);border-color:var(--gold);color:var(--gold)}
+
+/* PLAN CARD */
+.plan-card{background:var(--surface);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:16px;transition:.2s;cursor:pointer;}
+.plan-card:hover{border-color:var(--gold);box-shadow:0 4px 20px rgba(2,12,26,.5)}
+.plan-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:8px}
+.plan-title{font-size:15px;font-weight:700}
+.plan-date{font-size:12px;color:var(--muted)}
+.plan-songs{display:flex;flex-direction:column;gap:4px}
+.plan-song-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.plan-song-row span{color:var(--text)}
+
+/* LOADING OVERLAY */
+.loading-overlay{position:fixed;inset:0;background:rgba(2,12,26,0.9);backdrop-filter:blur(8px);z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.loading-overlay.hidden{display:none}
+.loading-spinner{width:48px;height:48px;border:3px solid rgba(201,168,76,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:14px;color:var(--muted)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,0.3);border-radius:3px}
+
+/* BOTTOM NAV */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#061422;border-top:1px solid rgba(21,59,99,0.9);z-index:200;padding:0;padding-bottom:env(safe-area-inset-bottom);flex-direction:row;}
+.bottom-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;cursor:pointer;transition:.2s;color:var(--muted);font-size:10px;font-weight:500;min-height:56px;touch-action:manipulation;}
+.bottom-nav-item:active{background:rgba(21,59,99,0.4)}
+.bottom-nav-item.active{color:var(--gold)}
+.bottom-nav-item svg{width:20px;height:20px}
+.bottom-nav-item span{white-space:nowrap}
+
+/* MOBILE OVERRIDES */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .bottom-nav{display:flex}
+  .content{padding-bottom:72px}
+  .page{padding:14px;gap:14px}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+  .topbar-time{display:none}
+  .topbar-logo span{display:none}
+  .topbar-logo{font-size:15px}
+  .sync-status .sync-label-text{display:none}
+  #songs-grid{grid-template-columns:1fr!important}
+  #members-grid{grid-template-columns:1fr!important}
+  #plans-list{grid-template-columns:1fr!important}
+  .modal{max-height:88vh;border-radius:20px 20px 0 0}
+  .modal-full{height:92vh}
+  .cat-pills{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .cat-pills::-webkit-scrollbar{display:none}
+  .song-actions{gap:6px}
+  .transpose-bar{flex-direction:row;flex-wrap:wrap;gap:8px}
+  #key-buttons{overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap!important;padding-bottom:4px}
+  #key-buttons::-webkit-scrollbar{display:none}
+  .schedule-item{flex-wrap:wrap}
+  #stats-grid{grid-template-columns:repeat(2,1fr)!important}
+  .chord-diagram-grid{grid-template-columns:repeat(3,1fr)}
+  .nashville-grid{grid-template-columns:repeat(4,1fr)}
+  .view-mode-bar{overflow-x:auto;flex-wrap:nowrap}
+  .view-mode-bar::-webkit-scrollbar{display:none}
+  .metro-display .metro-bpm{font-size:40px}
+}
+
+@media(max-width:380px){
+  .topbar{padding:0 12px;gap:8px}
+  .page{padding:12px;gap:12px}
+}
+
+/* DIVIDER */
+.divider{height:1px;background:rgba(21,59,99,0.7);margin:4px 0}
+
+/* SONG DETAIL */
+.song-detail-header{background:linear-gradient(135deg,#0d2238,var(--surface));border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius);padding:16px;}
+.song-detail-title{font-family:'Cinzel',serif;font-size:20px;color:var(--gold);margin-bottom:6px;word-break:break-word}
+.back-btn{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;margin-bottom:14px;width:fit-content;min-height:36px;touch-action:manipulation}
+.back-btn:hover{color:var(--gold)}
+.notes-box{background:rgba(2,12,26,0.6);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--muted);font-style:italic}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.section-title{font-size:14px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px 16px;color:var(--muted);text-align:center}
+.empty-icon{font-size:36px;opacity:.4}
+.empty-text{font-size:13px}
+.member-tag{display:flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(2,12,26,0.5);border:1px solid rgba(21,59,99,0.9);border-radius:20px;font-size:12px}
+.member-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* MEMBER PROFILE PAGE */
+.profile-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.82);backdrop-filter:blur(8px);z-index:1500;display:none;align-items:flex-end;justify-content:center;}
+.profile-overlay.open{display:flex}
+.profile-sheet{background:#061422;border:1px solid rgba(21,59,99,0.95);border-radius:20px 20px 0 0;width:100%;height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:slideUpModal .3s;display:flex;flex-direction:column;}
+.profile-cover{height:160px;position:relative;flex-shrink:0;overflow:hidden;background:linear-gradient(135deg,#061422,#0d2a4a,#1a3860);}
+.profile-cover-gradient{position:absolute;inset:0;background:linear-gradient(135deg,var(--surface3),#0d2238);opacity:0.8;}
+.profile-cover-pattern{position:absolute;inset:0;opacity:0.07;background-image:repeating-linear-gradient(45deg,var(--gold) 0,var(--gold) 1px,transparent 0,transparent 50%);background-size:20px 20px;}
+.profile-avatar-wrap{position:absolute;bottom:-36px;left:20px;}
+.profile-avatar-lg{width:80px;height:80px;border-radius:50%;object-fit:cover;border:4px solid #061422;display:block;}
+.profile-avatar-lg-placeholder{width:80px;height:80px;border-radius:50%;border:4px solid #061422;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;}
+.profile-body{padding:52px 20px 24px;flex:1;}
+.profile-name{font-family:'Cinzel',serif;font-size:22px;color:var(--text);font-weight:700}
+.profile-role-badge{display:inline-flex;align-items:center;margin-top:6px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+.profile-bio{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.7;}
+.profile-bio-empty{font-size:13px;color:rgba(122,155,191,0.5);font-style:italic;margin-top:12px}
+.profile-contact-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.profile-contact-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:rgba(2,12,26,0.5);border:1px solid rgba(21,59,99,0.9);border-radius:20px;padding:5px 12px}
+.profile-section-title{font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.5px;margin:20px 0 10px;}
+.profile-photos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.profile-photo-thumb{aspect-ratio:1;border-radius:var(--radius-sm);overflow:hidden;cursor:pointer;position:relative;background:rgba(2,12,26,0.5);border:1px solid rgba(21,59,99,0.9);}
+.profile-photo-thumb img{width:100%;height:100%;object-fit:cover;transition:.2s;}
+.profile-photo-thumb:hover img{opacity:.8}
+.profile-photo-thumb:hover .photo-delete-btn{opacity:1}
+.photo-add-tile{aspect-ratio:1;border-radius:var(--radius-sm);border:2px dashed rgba(201,168,76,0.3);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:6px;transition:.2s;background:rgba(2,12,26,0.3);}
+.photo-add-tile:hover{border-color:var(--gold);background:rgba(201,168,76,0.05)}
+.photo-delete-btn{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(224,85,85,0.85);border:none;color:#fff;font-size:11px;cursor:pointer;opacity:0;transition:.2s;display:flex;align-items:center;justify-content:center;}
+.profile-photo-lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:2500;display:none;align-items:center;justify-content:center;padding:20px;}
+.profile-photo-lightbox.open{display:flex}
+.profile-photo-lightbox img{max-width:100%;max-height:90vh;border-radius:var(--radius);object-fit:contain;}
+.profile-notes-box{background:rgba(2,12,26,0.5);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:14px;font-size:14px;color:var(--muted);line-height:1.7;}
+
+/* CUSTOM CONFIRM */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;}
+.confirm-overlay.open{display:flex}
+.confirm-box{background:#0A2A4A;border:1px solid rgba(201,168,76,0.3);border-radius:16px;padding:24px;max-width:320px;width:100%;text-align:center;animation:slideUpModal .25s;}
+.confirm-title{font-family:'Cinzel',serif;font-size:16px;color:var(--gold);margin-bottom:10px}
+.confirm-msg{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5}
+.confirm-btns{display:flex;gap:10px;justify-content:center}
+
+/* CHORD LIBRARY specific */
+.chord-type-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.chord-type-tab{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(21,59,99,0.9);color:var(--muted);background:transparent;transition:.2s;}
+.chord-type-tab.active{background:rgba(201,168,76,0.15);border-color:var(--gold);color:var(--gold)}
+.chord-root-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.chord-root-tab{padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(21,59,99,0.9);color:var(--muted);background:transparent;transition:.2s;font-family:'Fira Code',monospace;}
+.chord-root-tab.active{background:rgba(201,168,76,0.15);border-color:var(--gold);color:var(--gold)}
+.nash-info-box{background:rgba(124,92,191,0.1);border:1px solid rgba(124,92,191,0.25);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px;font-size:13px;color:var(--muted);line-height:1.6;}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Connecting to Firebase...</div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">Tabernacle <span>Church Musicians Hub</span></div>
+  <div class="topbar-spacer"></div>
+  <button class="btn btn-purple btn-sm" onclick="openChordLibrary()" style="font-size:11px;min-height:32px;padding:5px 10px">🎸 Chords</button>
+  <button class="btn btn-teal btn-sm" onclick="openNashville()" style="font-size:11px;min-height:32px;padding:5px 10px">🔢 Nashville</button>
+  <div class="sync-status" id="sync-status">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="sync-label" class="sync-label-text">Connecting...</span>
+  </div>
+  <div class="topbar-time" id="clock"></div>
+</div>
+
+<div class="main">
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-toggle" onclick="toggleSidebar()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+  </div>
+  <div style="overflow-y:auto;flex:1">
+    <div class="nav-group">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="navigate('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="navigate('schedule')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Schedule</span>
+      </div>
+      <div class="nav-item" onclick="navigate('plans')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Service Plans</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="nav-group">
+      <div class="nav-label">Music</div>
+      <div class="nav-item" onclick="navigate('songs')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Song Library</span>
+      </div>
+      <div class="nav-item" onclick="navigate('lineup')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+        <span>Sunday Lineup</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="nav-group">
+      <div class="nav-label">Tools</div>
+      <div class="nav-item" onclick="openChordLibrary()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+        <span>Chord Library</span>
+      </div>
+      <div class="nav-item" onclick="openNashville()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>Nashville System</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="nav-group">
+      <div class="nav-label">Team</div>
+      <div class="nav-item" onclick="navigate('members')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Musicians</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content" id="content">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div><div class="page-title">Good morning! 🎵</div><div class="page-subtitle">Worship ministry overview</div></div>
+    <button class="btn btn-gold" onclick="openModal('addSong')">+ Add Song</button>
+  </div>
+  <div id="stats-grid" class="grid-4">
+    <div class="stat-card" style="--c1:var(--gold);--c2:var(--gold-light)"><div class="stat-icon">🎵</div><div class="stat-value" id="stat-songs">0</div><div class="stat-label">Songs in Library</div><div class="stat-sub">↑ Growing</div></div>
+    <div class="stat-card" style="--c1:var(--accent);--c2:#a07ae8"><div class="stat-icon">📋</div><div class="stat-value" id="stat-plans">0</div><div class="stat-label">Service Plans</div><div class="stat-sub">↑ This month</div></div>
+    <div class="stat-card" style="--c1:var(--accent2);--c2:#6ab8d4"><div class="stat-icon">📅</div><div class="stat-value" id="stat-events">0</div><div class="stat-label">Upcoming</div><div class="stat-sub">Next 30 days</div></div>
+    <div class="stat-card" style="--c1:var(--green);--c2:#7ae87a"><div class="stat-icon">👥</div><div class="stat-value" id="stat-members">0</div><div class="stat-label">Team Members</div><div class="stat-sub">Active</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-header"><div class="section-title">📅 Next Service</div><button class="btn btn-outline btn-sm" onclick="navigate('schedule')">View All</button></div>
+      <div id="next-service-widget"><div class="empty"><div class="empty-icon">📅</div><div class="empty-text">No upcoming services yet</div></div></div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-title">🎶 Sunday Lineup</div><button class="btn btn-outline btn-sm" onclick="navigate('lineup')">Manage</button></div>
+      <div id="dash-lineup"><div class="empty"><div class="empty-icon">🎶</div><div class="empty-text">No lineup set yet</div></div></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-header"><div class="section-title">🏷️ Categories</div></div>
+      <div id="cat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-title">🕐 Recently Added</div><button class="btn btn-outline btn-sm" onclick="navigate('songs')">Library</button></div>
+      <div id="recent-songs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SONGS PAGE -->
+<div class="page" id="page-songs">
+  <div class="page-header">
+    <div><div class="page-title">Song Library</div><div class="page-subtitle">All worship songs with chords & lyrics</div></div>
+    <button class="btn btn-gold" onclick="openModal('addSong')">+ Add Song</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="search-bar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="song-search" type="text" placeholder="Search songs..." oninput="filterSongs()">
+    </div>
+    <div class="cat-pills" id="cat-filter">
+      <div class="cat-pill active" onclick="setCatFilter('all',this)">All</div>
+      <div class="cat-pill" onclick="setCatFilter('Praise & Worship',this)">Praise & Worship</div>
+      <div class="cat-pill" onclick="setCatFilter('Hymns',this)">Hymns</div>
+      <div class="cat-pill" onclick="setCatFilter('Contemporary',this)">Contemporary</div>
+      <div class="cat-pill" onclick="setCatFilter('Slow Worship',this)">Slow Worship</div>
+      <div class="cat-pill" onclick="setCatFilter('Offering',this)">Offering</div>
+    </div>
+  </div>
+  <div id="songs-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+    <div class="empty" style="grid-column:1/-1"><div class="empty-icon">🎵</div><div class="empty-text">Loading songs...</div></div>
+  </div>
+</div>
+
+<!-- SONG DETAIL PAGE -->
+<div class="page" id="page-song-detail">
+  <div class="back-btn" onclick="navigate('songs')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    Back to Library
+  </div>
+  <div class="song-detail-header" id="detail-header"></div>
+  <div class="transpose-bar">
+    <div class="transpose-label">🎸 Transpose:</div>
+    <div class="semitone-ctrl">
+      <button class="semitone-btn" onclick="transpose(-1)">−</button>
+      <span class="semitone-val" id="semitone-display">0</span>
+      <button class="semitone-btn" onclick="transpose(1)">+</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Key:</div>
+    <div id="key-buttons" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="resetTranspose()">Reset</button>
+  </div>
+
+  <!-- VIEW MODE -->
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="view-mode-bar" id="view-mode-bar">
+      <button class="view-mode-btn active" onclick="setViewMode('chords-lyrics',this)">🎸 Chords + Lyrics</button>
+      <button class="view-mode-btn" onclick="setViewMode('nashville-lyrics',this)">🔢 Nashville + Lyrics</button>
+      <button class="view-mode-btn" onclick="setViewMode('lyrics-only',this)">📝 Lyrics Only</button>
+    </div>
+  </div>
+
+  <!-- METRONOME CARD -->
+  <div class="metronome-card">
+    <div class="section-header" style="margin-bottom:12px">
+      <div class="section-title">🥁 Metronome</div>
+      <div style="display:flex;gap:6px">
+        <button class="metro-tap-btn" onclick="tapTempo()">Tap Tempo</button>
+      </div>
+    </div>
+    <div class="metro-display">
+      <div class="metro-bpm" id="metro-bpm-display">120</div>
+      <div class="metro-bpm-label">BPM</div>
+    </div>
+    <div class="metro-beat-dots" id="metro-dots"></div>
+    <div class="metro-controls">
+      <button class="metro-btn" onclick="changeBpm(-5)" title="-5 BPM">«</button>
+      <button class="metro-btn" onclick="changeBpm(-1)" title="-1 BPM">‹</button>
+      <button class="metro-play-btn metro-btn" id="metro-play-btn" onclick="toggleMetronome()">▶</button>
+      <button class="metro-btn" onclick="changeBpm(1)" title="+1 BPM">›</button>
+      <button class="metro-btn" onclick="changeBpm(5)" title="+5 BPM">»</button>
+    </div>
+    <div style="padding:0 8px;margin-bottom:14px">
+      <input type="range" class="metro-bpm-slider" id="metro-slider" min="40" max="240" value="120" oninput="setBpmFromSlider(this.value)">
+    </div>
+    <div class="metro-time-btns" id="metro-time-sigs">
+      <button class="metro-time-btn active" onclick="setTimeSig(4,this)">4/4</button>
+      <button class="metro-time-btn" onclick="setTimeSig(3,this)">3/4</button>
+      <button class="metro-time-btn" onclick="setTimeSig(6,this)">6/8</button>
+      <button class="metro-time-btn" onclick="setTimeSig(2,this)">2/4</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <div class="section-title">🎬 Practice Track</div>
+      <button class="btn btn-outline btn-sm" onclick="editYTLink()">Edit Link</button>
+    </div>
+    <div class="yt-container" id="yt-container">
+      <div class="yt-placeholder" onclick="editYTLink()">
+        <div class="yt-play">▶</div>
+        <div style="font-size:13px;color:var(--muted)">Tap to add YouTube practice link</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <div class="section-title" id="lyrics-section-title">🎼 Lyrics & Chords</div>
+    </div>
+    <div id="lyrics-chords-display"></div>
+  </div>
+  <div class="card" id="notes-section" style="display:none">
+    <div class="section-title" style="margin-bottom:10px">📝 Song Notes</div>
+    <div class="notes-box" id="notes-display"></div>
+  </div>
+</div>
+
+<!-- PLANS PAGE -->
+<div class="page" id="page-plans">
+  <div class="page-header">
+    <div><div class="page-title">Service Plans</div><div class="page-subtitle">Plan your worship sets</div></div>
+    <button class="btn btn-gold" onclick="openModal('addPlan')">+ New Plan</button>
+  </div>
+  <div id="plans-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+    <div class="empty" style="grid-column:1/-1"><div class="empty-icon">📋</div><div class="empty-text">Loading plans...</div></div>
+  </div>
+</div>
+
+<!-- SCHEDULE PAGE -->
+<div class="page" id="page-schedule">
+  <div class="page-header">
+    <div><div class="page-title">Schedule</div><div class="page-subtitle">Services & Meetings</div></div>
+    <button class="btn btn-gold" onclick="openModal('addEvent')">+ Add Event</button>
+  </div>
+  <div id="schedule-list" style="display:flex;flex-direction:column;gap:10px">
+    <div class="empty"><div class="empty-icon">📅</div><div class="empty-text">Loading events...</div></div>
+  </div>
+</div>
+
+<!-- LINEUP PAGE -->
+<div class="page" id="page-lineup">
+  <div class="page-header">
+    <div><div class="page-title">Sunday Lineup</div><div class="page-subtitle">Set your worship set order</div></div>
+    <button class="btn btn-gold" onclick="openModal('addToLineup')">+ Add Song</button>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-header"><div class="section-title">🎵 Current Lineup</div><button class="btn btn-outline btn-sm" onclick="clearLineup()">Clear</button></div>
+      <div id="lineup-list"><div class="empty"><div class="empty-icon">🎵</div><div class="empty-text">Add songs to the lineup</div></div></div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:12px">📋 Lineup Notes</div>
+      <textarea id="lineup-notes" placeholder="Add notes for this Sunday's worship set..." style="min-height:100px" oninput="saveLineupNotes()"></textarea>
+      <div style="margin-top:12px">
+        <div class="section-title" style="margin-bottom:10px">👥 Assigned Team</div>
+        <div id="lineup-team" style="display:flex;flex-direction:column;gap:8px"></div>
+        <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="openModal('assignTeam')">Assign Members</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBERS PAGE -->
+<div class="page" id="page-members">
+  <div class="page-header">
+    <div><div class="page-title">Musicians</div><div class="page-subtitle">Worship team members</div></div>
+    <button class="btn btn-gold" onclick="openModal('addMember')">+ Add Member</button>
+  </div>
+  <div id="members-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px">
+    <div class="empty" style="grid-column:1/-1"><div class="empty-icon">👥</div><div class="empty-text">Loading members...</div></div>
+  </div>
+</div>
+
+</div><!-- /content -->
+</div><!-- /main -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav" id="bottom-nav">
+  <div class="bottom-nav-item active" id="bn-dashboard" onclick="navigate('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Home</span>
+  </div>
+  <div class="bottom-nav-item" id="bn-songs" onclick="navigate('songs')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    <span>Songs</span>
+  </div>
+  <div class="bottom-nav-item" id="bn-lineup" onclick="navigate('lineup')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+    <span>Lineup</span>
+  </div>
+  <div class="bottom-nav-item" id="bn-schedule" onclick="navigate('schedule')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>Schedule</span>
+  </div>
+  <div class="bottom-nav-item" id="bn-members" onclick="navigate('members')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>Team</span>
+  </div>
+</nav>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Modal</div>
+      <button class="btn btn-icon btn-outline" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- CHORD LIBRARY MODAL -->
+<div class="modal-overlay" id="chord-lib-overlay">
+  <div class="modal-full" id="chord-lib-box">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">🎸 Chord Library</div>
+      <button class="btn btn-icon btn-outline" onclick="closeChordLib()">✕</button>
+    </div>
+    <div id="chord-lib-body"></div>
+  </div>
+</div>
+
+<!-- NASHVILLE MODAL -->
+<div class="modal-overlay" id="nashville-overlay">
+  <div class="modal-full" id="nashville-box">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">🔢 Nashville Numbering System</div>
+      <button class="btn btn-icon btn-outline" onclick="closeNashville()">✕</button>
+    </div>
+    <div id="nashville-body"></div>
+  </div>
+</div>
+
+<!-- MEMBER PROFILE OVERLAY -->
+<div class="profile-overlay" id="profile-overlay">
+  <div class="profile-sheet" id="profile-sheet">
+    <div class="profile-cover" id="profile-cover">
+      <div class="profile-cover-gradient"></div>
+      <div class="profile-cover-pattern"></div>
+      <div class="profile-avatar-wrap" id="profile-avatar-wrap"></div>
+      <button style="position:absolute;top:16px;right:16px;background:rgba(2,12,26,0.6);border:1px solid rgba(21,59,99,0.9);border-radius:20px;color:var(--text);padding:6px 14px;cursor:pointer;font-size:13px;" onclick="closeProfile()">✕ Close</button>
+    </div>
+    <div class="profile-body" id="profile-body"></div>
+  </div>
+</div>
+
+<!-- PHOTO LIGHTBOX -->
+<div class="profile-photo-lightbox" id="photo-lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<!-- CUSTOM CONFIRM -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirm-title">Confirm</div>
+    <div class="confirm-msg" id="confirm-msg"></div>
+    <div class="confirm-btns">
+      <button class="btn btn-outline" onclick="confirmResolve(false)">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmResolve(true)" id="confirm-ok-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toasts"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getFirestore, collection, doc,
+  onSnapshot, addDoc, updateDoc, deleteDoc,
+  setDoc, getDoc, serverTimestamp, query, orderBy
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAt83pxqXHDni2QUy4XYmRyhemkxonQ2wA",
+  authDomain: "worshiptoolmusic.firebaseapp.com",
+  databaseURL: "https://worshiptoolmusic-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "worshiptoolmusic",
+  storageBucket: "worshiptoolmusic.firebasestorage.app",
+  messagingSenderId: "374930765958",
+  appId: "1:374930765958:web:e25bce74d3172c55867907",
+  measurementId: "G-TMP7NR27C9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ─── STATE ─────────────────────────────────────────────────────
+const state = {
+  songs: [], plans: [], events: [], members: [],
+  lineup: [], lineupNotes: '', lineupTeam: [],
+  currentSong: null, semitone: 0, viewMode: 'chords-lyrics',
+  catFilter: 'all', currentPage: 'dashboard', pendingMemberPhoto: null,
+  profileMemberId: null
+};
+
+// ─── METRONOME STATE ────────────────────────────────────────────
+const metro = {
+  bpm: 120, beatsPerMeasure: 4, currentBeat: 0,
+  isPlaying: false, intervalId: null,
+  audioCtx: null,
+  tapTimes: [],
+};
+
+function getAudioCtx() {
+  if (!metro.audioCtx) metro.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return metro.audioCtx;
+}
+
+function playClick(isDownbeat) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = isDownbeat ? 1000 : 800;
+    gain.gain.setValueAtTime(isDownbeat ? 0.5 : 0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.05);
+  } catch(e) {}
+}
+
+function updateBeatDots() {
+  const dots = document.querySelectorAll('.metro-dot');
+  dots.forEach((d, i) => {
+    d.classList.remove('active');
+    if (i === metro.currentBeat) {
+      d.classList.add('active');
+      if (i === 0) d.classList.add('beat1');
+      else d.classList.remove('beat1');
+    }
+  });
+}
+
+function renderBeatDots() {
+  const container = document.getElementById('metro-dots');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i = 0; i < metro.beatsPerMeasure; i++) {
+    const d = document.createElement('div');
+    d.className = 'metro-dot' + (i === 0 ? ' beat1' : '');
+    container.appendChild(d);
+  }
+}
+
+function startMetronome() {
+  if (metro.isPlaying) return;
+  metro.isPlaying = true;
+  metro.currentBeat = 0;
+  const btn = document.getElementById('metro-play-btn');
+  if (btn) { btn.textContent = '⏸'; btn.classList.add('playing'); }
+  const interval = 60000 / metro.bpm;
+  const tick = () => {
+    playClick(metro.currentBeat === 0);
+    updateBeatDots();
+    metro.currentBeat = (metro.currentBeat + 1) % metro.beatsPerMeasure;
+  };
+  tick();
+  metro.intervalId = setInterval(tick, interval);
+}
+
+function stopMetronome() {
+  if (!metro.isPlaying) return;
+  metro.isPlaying = false;
+  clearInterval(metro.intervalId);
+  metro.intervalId = null;
+  metro.currentBeat = 0;
+  const btn = document.getElementById('metro-play-btn');
+  if (btn) { btn.textContent = '▶'; btn.classList.remove('playing'); }
+  updateBeatDots();
+}
+
+window.toggleMetronome = () => {
+  if (metro.isPlaying) stopMetronome();
+  else startMetronome();
+};
+
+window.changeBpm = (delta) => {
+  metro.bpm = Math.max(40, Math.min(240, metro.bpm + delta));
+  updateMetroUI();
+  if (metro.isPlaying) { stopMetronome(); startMetronome(); }
+};
+
+window.setBpmFromSlider = (val) => {
+  metro.bpm = parseInt(val);
+  document.getElementById('metro-bpm-display').textContent = metro.bpm;
+  if (metro.isPlaying) { stopMetronome(); startMetronome(); }
+};
+
+function updateMetroUI() {
+  const d = document.getElementById('metro-bpm-display');
+  const sl = document.getElementById('metro-slider');
+  if (d) d.textContent = metro.bpm;
+  if (sl) sl.value = metro.bpm;
+}
+
+window.setTimeSig = (beats, el) => {
+  metro.beatsPerMeasure = beats;
+  document.querySelectorAll('.metro-time-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderBeatDots();
+  if (metro.isPlaying) { stopMetronome(); startMetronome(); }
+};
+
+window.tapTempo = () => {
+  const now = Date.now();
+  metro.tapTimes.push(now);
+  if (metro.tapTimes.length > 8) metro.tapTimes.shift();
+  if (metro.tapTimes.length >= 2) {
+    const gaps = [];
+    for (let i = 1; i < metro.tapTimes.length; i++) gaps.push(metro.tapTimes[i] - metro.tapTimes[i-1]);
+    const avg = gaps.reduce((a,b) => a+b, 0) / gaps.length;
+    metro.bpm = Math.max(40, Math.min(240, Math.round(60000 / avg)));
+    updateMetroUI();
+    if (metro.isPlaying) { stopMetronome(); startMetronome(); }
+  }
+  // Reset tap if no tap for 3s
+  clearTimeout(metro._tapReset);
+  metro._tapReset = setTimeout(() => { metro.tapTimes = []; }, 3000);
+};
+
+// ─── CHORD LIBRARY ──────────────────────────────────────────────
+// Full 12-note chord library for every type
+const CHROMATIC = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLAT_MAP = {'Db':'C#','Eb':'D#','Gb':'F#','Ab':'G#','Bb':'A#'};
+const normalizeChord = c => FLAT_MAP[c] || c;
+
+// Voicings: [string1(low E)..string6(high e)], -1=mute, 0=open, N=fret
+// For barre chords we store the barre fret position
+const CHORD_VOICINGS = {
+  'Major': {
+    desc: 'Bright, happy. Foundation of most worship songs.',
+    roots: {
+      'C':  { fingers:[-1,3,2,0,1,0] },
+      'C#': { fingers:[-1,4,3,1,2,1], barre:{fret:4,from:2,to:5} },
+      'D':  { fingers:[-1,-1,0,2,3,2] },
+      'D#': { fingers:[-1,-1,1,3,4,3] },
+      'E':  { fingers:[0,2,2,1,0,0] },
+      'F':  { fingers:[1,3,3,2,1,1], barre:{fret:1,from:0,to:5} },
+      'F#': { fingers:[2,4,4,3,2,2], barre:{fret:2,from:0,to:5} },
+      'G':  { fingers:[3,2,0,0,0,3] },
+      'G#': { fingers:[4,3,1,1,4,4], barre:{fret:4,from:0,to:5} },
+      'A':  { fingers:[-1,0,2,2,2,0] },
+      'A#': { fingers:[-1,1,3,3,3,1], barre:{fret:1,from:1,to:5} },
+      'B':  { fingers:[-1,2,4,4,4,2], barre:{fret:2,from:1,to:5} },
+    }
+  },
+  'Minor': {
+    desc: 'Sad, introspective. Adds emotional depth.',
+    roots: {
+      'C':  { fingers:[-1,3,5,5,4,3], barre:{fret:3,from:1,to:5} },
+      'C#': { fingers:[-1,4,6,6,5,4], barre:{fret:4,from:1,to:5} },
+      'D':  { fingers:[-1,-1,0,2,3,1] },
+      'D#': { fingers:[-1,-1,1,3,4,2] },
+      'E':  { fingers:[0,2,2,0,0,0] },
+      'F':  { fingers:[1,3,3,1,1,1], barre:{fret:1,from:0,to:5} },
+      'F#': { fingers:[2,4,4,2,2,2], barre:{fret:2,from:0,to:5} },
+      'G':  { fingers:[3,5,5,3,3,3], barre:{fret:3,from:0,to:5} },
+      'G#': { fingers:[4,6,6,4,4,4], barre:{fret:4,from:0,to:5} },
+      'A':  { fingers:[-1,0,2,2,1,0] },
+      'A#': { fingers:[-1,1,3,3,2,1], barre:{fret:1,from:1,to:5} },
+      'B':  { fingers:[-1,2,4,4,3,2], barre:{fret:2,from:1,to:5} },
+    }
+  },
+  'Dominant 7th': {
+    desc: 'Bluesy tension. Resolves beautifully to major.',
+    roots: {
+      'C':  { fingers:[-1,3,2,3,1,0] },
+      'C#': { fingers:[-1,4,3,4,2,4] },
+      'D':  { fingers:[-1,-1,0,2,1,2] },
+      'D#': { fingers:[-1,-1,1,3,2,3] },
+      'E':  { fingers:[0,2,0,1,0,0] },
+      'F':  { fingers:[1,3,1,2,1,1], barre:{fret:1,from:0,to:5} },
+      'F#': { fingers:[2,4,2,3,2,2], barre:{fret:2,from:0,to:5} },
+      'G':  { fingers:[3,2,0,0,0,1] },
+      'G#': { fingers:[4,3,1,1,1,2] },
+      'A':  { fingers:[-1,0,2,0,2,0] },
+      'A#': { fingers:[-1,1,3,1,3,1], barre:{fret:1,from:1,to:5} },
+      'B':  { fingers:[-1,2,1,2,0,2] },
+    }
+  },
+  'Major 7th': {
+    desc: 'Dreamy, jazzy, romantic. Favorite in contemporary worship.',
+    roots: {
+      'C':  { fingers:[-1,3,2,0,0,0] },
+      'C#': { fingers:[-1,4,3,1,1,1], barre:{fret:4,from:2,to:5} },
+      'D':  { fingers:[-1,-1,0,2,2,2] },
+      'D#': { fingers:[-1,-1,1,3,3,3] },
+      'E':  { fingers:[0,2,1,1,0,0] },
+      'F':  { fingers:[-1,-1,3,2,1,0] },
+      'F#': { fingers:[2,4,3,3,2,2], barre:{fret:2,from:0,to:5} },
+      'G':  { fingers:[3,2,0,0,0,2] },
+      'G#': { fingers:[4,3,1,1,1,3] },
+      'A':  { fingers:[-1,0,2,1,2,0] },
+      'A#': { fingers:[-1,1,3,2,3,1] },
+      'B':  { fingers:[-1,2,4,3,4,2] },
+    }
+  },
+  'Minor 7th': {
+    desc: 'Mellow, soulful. Smooth jazz/gospel feel.',
+    roots: {
+      'C':  { fingers:[-1,3,5,3,4,3], barre:{fret:3,from:1,to:5} },
+      'C#': { fingers:[-1,4,6,4,5,4], barre:{fret:4,from:1,to:5} },
+      'D':  { fingers:[-1,-1,0,2,1,1] },
+      'D#': { fingers:[-1,-1,1,3,2,2] },
+      'E':  { fingers:[0,2,0,0,0,0] },
+      'F':  { fingers:[1,3,1,1,1,1], barre:{fret:1,from:0,to:5} },
+      'F#': { fingers:[2,4,2,2,2,2], barre:{fret:2,from:0,to:5} },
+      'G':  { fingers:[3,5,3,3,3,3], barre:{fret:3,from:0,to:5} },
+      'G#': { fingers:[4,6,4,4,4,4], barre:{fret:4,from:0,to:5} },
+      'A':  { fingers:[-1,0,2,0,1,0] },
+      'A#': { fingers:[-1,1,3,1,2,1], barre:{fret:1,from:1,to:5} },
+      'B':  { fingers:[-1,2,4,2,3,2], barre:{fret:2,from:1,to:5} },
+    }
+  },
+  'Sus2': {
+    desc: 'Open, airy, floating. Common in modern worship intros.',
+    roots: {
+      'C':  { fingers:[-1,3,3,0,1,0] },
+      'D':  { fingers:[-1,-1,0,2,3,0] },
+      'E':  { fingers:[0,2,4,4,0,0] },
+      'F':  { fingers:[1,3,3,1,1,1], barre:{fret:1,from:0,to:5} },
+      'G':  { fingers:[3,2,0,2,3,3] },
+      'A':  { fingers:[-1,0,2,2,0,0] },
+      'B':  { fingers:[-1,2,4,4,2,2], barre:{fret:2,from:1,to:5} },
+      'C#': { fingers:[-1,4,4,1,2,1] },
+      'D#': { fingers:[-1,-1,1,3,4,1] },
+      'F#': { fingers:[2,4,4,2,2,2], barre:{fret:2,from:0,to:5} },
+      'G#': { fingers:[4,4,1,1,4,4], barre:{fret:4,from:0,to:1} },
+      'A#': { fingers:[-1,1,3,3,1,1], barre:{fret:1,from:1,to:5} },
+    }
+  },
+  'Sus4': {
+    desc: 'Tension before resolution. Big worship build sound.',
+    roots: {
+      'C':  { fingers:[-1,3,3,0,1,1] },
+      'C#': { fingers:[-1,4,4,1,2,2] },
+      'D':  { fingers:[-1,-1,0,2,3,3] },
+      'D#': { fingers:[-1,-1,1,3,4,4] },
+      'E':  { fingers:[0,2,2,2,0,0] },
+      'F':  { fingers:[1,3,3,3,1,1], barre:{fret:1,from:0,to:5} },
+      'F#': { fingers:[2,4,4,4,2,2], barre:{fret:2,from:0,to:5} },
+      'G':  { fingers:[3,3,0,0,1,3] },
+      'G#': { fingers:[4,4,1,1,2,4] },
+      'A':  { fingers:[-1,0,2,2,3,0] },
+      'A#': { fingers:[-1,1,3,3,4,1] },
+      'B':  { fingers:[-1,2,4,4,5,2] },
+    }
+  },
+  '9th': {
+    desc: 'Full, lush, rich. Contemporary worship staple.',
+    roots: {
+      'C':  { fingers:[-1,3,2,3,3,3] },
+      'D':  { fingers:[-1,-1,0,2,1,0] },
+      'E':  { fingers:[0,2,0,1,0,2] },
+      'G':  { fingers:[3,2,0,2,0,1] },
+      'A':  { fingers:[-1,0,2,4,2,3] },
+      'F':  { fingers:[1,3,1,2,1,3], barre:{fret:1,from:0,to:5} },
+      'B':  { fingers:[-1,2,4,2,4,2] },
+      'C#': { fingers:[-1,4,3,4,4,4] },
+      'D#': { fingers:[-1,-1,1,3,2,1] },
+      'F#': { fingers:[2,4,2,3,2,4] },
+      'G#': { fingers:[4,3,1,3,1,2] },
+      'A#': { fingers:[-1,1,3,5,3,4] },
+    }
+  }
+};
+
+let chordLibActiveType = 'Major';
+let chordLibActiveRoot = 'C';
+
+window.openChordLibrary = function() {
+  document.getElementById('chord-lib-overlay').classList.add('open');
+  renderChordLibrary();
+};
+window.closeChordLib = function() {
+  document.getElementById('chord-lib-overlay').classList.remove('open');
+};
+document.getElementById('chord-lib-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('chord-lib-overlay')) closeChordLib();
+});
+
+function renderChordLibrary() {
+  const body = document.getElementById('chord-lib-body');
+  const types = Object.keys(CHORD_VOICINGS);
+  const ct = CHORD_VOICINGS[chordLibActiveType];
+
+  // Type tabs
+  let tabsHtml = `<div class="chord-type-tabs">`;
+  types.forEach(t => {
+    tabsHtml += `<div class="chord-type-tab${t === chordLibActiveType ? ' active' : ''}" onclick="switchChordType('${t}')">${t}</div>`;
+  });
+  tabsHtml += `</div>`;
+
+  // Desc
+  let descHtml = `<div style="font-size:12px;color:var(--muted);margin-bottom:12px;font-style:italic">💡 ${ct.desc}</div>`;
+
+  // Root selector (A through G# / Bb etc)
+  const roots = Object.keys(ct.roots);
+  let rootHtml = `<div class="chord-root-tabs">`;
+  roots.forEach(r => {
+    rootHtml += `<div class="chord-root-tab${r === chordLibActiveRoot ? ' active' : ''}" onclick="switchChordRoot('${r}')">${r}</div>`;
+  });
+  rootHtml += `</div>`;
+
+  // Single chord display (big) + all roots in smaller grid
+  const selectedRoot = ct.roots[chordLibActiveRoot] || ct.roots[roots[0]];
+  const displayRoot = ct.roots[chordLibActiveRoot] ? chordLibActiveRoot : roots[0];
+  const chordName = chordLibActiveType === 'Major' ? displayRoot
+    : chordLibActiveType === 'Minor' ? displayRoot + 'm'
+    : chordLibActiveType === 'Dominant 7th' ? displayRoot + '7'
+    : chordLibActiveType === 'Major 7th' ? displayRoot + 'maj7'
+    : chordLibActiveType === 'Minor 7th' ? displayRoot + 'm7'
+    : chordLibActiveType === 'Sus2' ? displayRoot + 'sus2'
+    : chordLibActiveType === 'Sus4' ? displayRoot + 'sus4'
+    : chordLibActiveType === '9th' ? displayRoot + '9'
+    : displayRoot;
+
+  // Draw big chord
+  const bigSvg = drawChordDiagram(selectedRoot, 120, 130);
+  let bigDisplay = `<div style="display:flex;flex-direction:column;align-items:center;background:rgba(2,12,26,0.7);border:1px solid rgba(201,168,76,0.3);border-radius:var(--radius);padding:16px;margin-bottom:16px;">
+    <div style="font-family:'Fira Code',monospace;font-size:22px;font-weight:700;color:var(--gold);margin-bottom:10px">${chordName}</div>
+    ${bigSvg}
+    <div style="margin-top:10px;font-size:12px;color:var(--muted)">Fingering: ${selectedRoot.fingers.map((f,i) => f === -1 ? '✕' : f === 0 ? 'o' : f).join(' – ')}</div>
+  </div>`;
+
+  // Small grid for all roots
+  let gridHtml = `<div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">All voicings:</div><div class="chord-diagram-grid">`;
+  roots.forEach(root => {
+    const data = ct.roots[root];
+    const name = chordLibActiveType === 'Major' ? root
+      : chordLibActiveType === 'Minor' ? root + 'm'
+      : chordLibActiveType === 'Dominant 7th' ? root + '7'
+      : chordLibActiveType === 'Major 7th' ? root + 'maj7'
+      : chordLibActiveType === 'Minor 7th' ? root + 'm7'
+      : chordLibActiveType === 'Sus2' ? root + 'sus2'
+      : chordLibActiveType === 'Sus4' ? root + 'sus4'
+      : chordLibActiveType === '9th' ? root + '9'
+      : root;
+    const miniSvg = drawChordDiagram(data, 86, 100);
+    gridHtml += `<div class="chord-diag${root === chordLibActiveRoot ? ' selected' : ''}" onclick="switchChordRoot('${root}')">
+      <div class="chord-diag-name">${name}</div>
+      <div class="chord-svg-wrap">${miniSvg}</div>
+    </div>`;
+  });
+  gridHtml += `</div>`;
+
+  body.innerHTML = tabsHtml + descHtml + rootHtml + bigDisplay + gridHtml;
+}
+
+window.switchChordType = function(type) {
+  chordLibActiveType = type;
+  const roots = Object.keys(CHORD_VOICINGS[type].roots);
+  if (!roots.includes(chordLibActiveRoot)) chordLibActiveRoot = roots[0];
+  renderChordLibrary();
+};
+
+window.switchChordRoot = function(root) {
+  chordLibActiveRoot = root;
+  renderChordLibrary();
+};
+
+// ─── CHORD DIAGRAM SVG RENDERER ────────────────────────────────
+function drawChordDiagram(chordData, W = 86, H = 100) {
+  const { fingers, barre } = chordData;
+  const strW = (W - 16) / 5;
+  const fretH = (H - 30) / 5;
+  const startX = 8, startY = 22;
+  const strings = 6, frets = 5;
+
+  let minFret = 99, maxFret = 0;
+  fingers.forEach(f => { if (f > 0) { minFret = Math.min(minFret, f); maxFret = Math.max(maxFret, f); } });
+  if (minFret === 99) minFret = 1;
+  const offset = maxFret > 5 ? minFret - 1 : 0;
+  const showNut = offset === 0;
+
+  let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+  if (showNut) {
+    svg += `<rect x="${startX}" y="${startY - 4}" width="${strW * (strings - 1)}" height="4" fill="#c9a84c" rx="1"/>`;
+  } else {
+    svg += `<text x="${startX - 4}" y="${startY + fretH * 0.5 + 4}" font-size="8" fill="#7a9bbf" text-anchor="end" font-family="monospace">${offset + 1}fr</text>`;
+  }
+
+  for (let f = 0; f <= frets; f++) {
+    svg += `<line x1="${startX}" y1="${startY + f * fretH}" x2="${startX + strW * (strings - 1)}" y2="${startY + f * fretH}" stroke="#1a3a5c" stroke-width="1"/>`;
+  }
+  for (let s = 0; s < strings; s++) {
+    svg += `<line x1="${startX + s * strW}" y1="${startY}" x2="${startX + s * strW}" y2="${startY + frets * fretH}" stroke="#1a3a5c" stroke-width="1"/>`;
+  }
+
+  if (barre) {
+    const by = startY + (barre.fret - offset - 0.5) * fretH;
+    const bx1 = startX + barre.from * strW;
+    const bx2 = startX + barre.to * strW;
+    svg += `<rect x="${bx1 - 4}" y="${by - 5}" width="${bx2 - bx1 + 8}" height="10" rx="5" fill="#c9a84c" opacity="0.85"/>`;
+  }
+
+  fingers.forEach((f, i) => {
+    const sx = startX + i * strW;
+    const sy_top = startY - 14;
+    if (f === -1) {
+      svg += `<text x="${sx}" y="${sy_top + 9}" font-size="9" fill="#e05555" text-anchor="middle" font-family="monospace">✕</text>`;
+    } else if (f === 0) {
+      svg += `<circle cx="${sx}" cy="${sy_top + 5}" r="4" fill="none" stroke="#50c878" stroke-width="1.5"/>`;
+    } else {
+      const fy = startY + (f - offset - 0.5) * fretH;
+      svg += `<circle cx="${sx}" cy="${fy}" r="${W > 90 ? 7 : 5}" fill="#c9a84c"/>`;
+    }
+  });
+
+  svg += '</svg>';
+  return svg;
+}
+
+// ─── NASHVILLE ──────────────────────────────────────────────────
+const NASHVILLE_PATTERN = [
+  { num: 'I',    interval: 0,  quality: 'major',   role: 'Tonic' },
+  { num: 'ii',   interval: 2,  quality: 'minor',   role: 'Supertonic' },
+  { num: 'iii',  interval: 4,  quality: 'minor',   role: 'Mediant' },
+  { num: 'IV',   interval: 5,  quality: 'major',   role: 'Subdominant' },
+  { num: 'V',    interval: 7,  quality: 'major',   role: 'Dominant' },
+  { num: 'vi',   interval: 9,  quality: 'minor',   role: 'Submediant' },
+  { num: 'vii°', interval: 11, quality: 'dim',     role: 'Leading Tone' },
+];
+
+const COMMON_PROGRESSIONS = [
+  { name: 'I – IV – V – I',    nums: ['I','IV','V','I'],         desc: 'Classic major resolution' },
+  { name: 'I – V – vi – IV',   nums: ['I','V','vi','IV'],        desc: '"Axis" — most popular in contemporary worship' },
+  { name: 'I – IV – I – V',    nums: ['I','IV','I','V'],         desc: 'Traditional gospel feel' },
+  { name: 'vi – IV – I – V',   nums: ['vi','IV','I','V'],        desc: 'Emotional minor start' },
+  { name: 'I – iii – IV – V',  nums: ['I','iii','IV','V'],       desc: 'Slow build, cinematic' },
+  { name: 'I – V – IV',        nums: ['I','V','IV'],             desc: 'Simple 3-chord worship' },
+  { name: 'ii – V – I',        nums: ['ii','V','I'],             desc: 'Jazz turnaround' },
+];
+
+let nashvilleKey = 'C';
+
+window.openNashville = function() {
+  document.getElementById('nashville-overlay').classList.add('open');
+  renderNashvillePanel();
+};
+window.closeNashville = function() {
+  document.getElementById('nashville-overlay').classList.remove('open');
+};
+document.getElementById('nashville-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('nashville-overlay')) closeNashville();
+});
+
+function renderNashvillePanel() {
+  const body = document.getElementById('nashville-body');
+  let keySelectHtml = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <span style="font-size:13px;color:var(--muted);font-weight:500">Select Key:</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">`;
+  CHROMATIC.forEach(k => {
+    keySelectHtml += `<button class="key-btn${k === nashvilleKey ? ' active' : ''}" onclick="setNashvilleKey('${k}')">${k}</button>`;
+  });
+  keySelectHtml += `</div></div>`;
+
+  const baseIdx = CHROMATIC.indexOf(normalizeChord(nashvilleKey));
+  const infoHtml = `<div class="nash-info-box">
+    The <strong style="color:#c4a8f8">Nashville Numbering System</strong> replaces chord names with Roman numerals relative to the key.
+    A song written as <strong style="color:var(--gold)">I – IV – V</strong> in any key always sounds the same feel — just transposed.
+    <br><br>In <strong style="color:var(--gold)">${nashvilleKey}</strong>:
+    I = ${nashvilleKey},
+    IV = ${CHROMATIC[(baseIdx + 5) % 12]},
+    V = ${CHROMATIC[(baseIdx + 7) % 12]}
+  </div>`;
+
+  let gridHtml = `<div class="section-title" style="margin-bottom:10px">📊 Diatonic Chords in ${nashvilleKey} Major</div>
+  <div class="nashville-grid" style="margin-bottom:20px">`;
+  NASHVILLE_PATTERN.forEach(item => {
+    const chordRoot = CHROMATIC[(baseIdx + item.interval) % 12];
+    const chordName = item.quality === 'minor' ? chordRoot + 'm'
+      : item.quality === 'dim' ? chordRoot + '°'
+      : chordRoot;
+    gridHtml += `<div class="nash-cell">
+      <div class="nash-num">${item.num}</div>
+      <div class="nash-chord">${chordName}</div>
+      <div class="nash-qual">${item.role}</div>
+    </div>`;
+  });
+  gridHtml += `</div>`;
+
+  let progHtml = `<div class="section-title" style="margin-bottom:10px">🎵 Common Worship Progressions</div>
+  <div style="display:flex;flex-direction:column;gap:8px">`;
+  COMMON_PROGRESSIONS.forEach(p => {
+    const resolved = p.nums.map(n => {
+      const item = NASHVILLE_PATTERN.find(x => x.num === n);
+      if (!item) return n;
+      const chordRoot = CHROMATIC[(baseIdx + item.interval) % 12];
+      return item.quality === 'minor' ? chordRoot + 'm' : chordRoot;
+    }).join(' – ');
+    progHtml += `<div style="background:rgba(2,12,26,0.6);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px">${p.name}</div>
+          <div style="font-size:11px;color:var(--muted)">${p.desc}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:'Fira Code',monospace;font-size:13px;color:#c4a8f8">${p.nums.join(' – ')}</div>
+          <div style="font-family:'Fira Code',monospace;font-size:13px;color:var(--gold)">${resolved}</div>
+        </div>
+      </div>
+    </div>`;
+  });
+  progHtml += `</div>`;
+
+  body.innerHTML = keySelectHtml + infoHtml + gridHtml + progHtml;
+}
+
+window.setNashvilleKey = function(key) {
+  nashvilleKey = key;
+  renderNashvillePanel();
+};
+
+// ─── FIRESTORE HELPERS ─────────────────────────────────────────
+function setSyncStatus(status) {
+  const dot = document.getElementById('sync-dot');
+  const label = document.getElementById('sync-label');
+  dot.className = 'sync-dot ' + status;
+  const labels = { online: 'Synced', syncing: 'Saving...', error: 'Offline', '': 'Connecting...' };
+  label.textContent = labels[status] || 'Connecting...';
+}
+
+async function fbAdd(col, data) {
+  setSyncStatus('syncing');
+  try { const ref = await addDoc(collection(db, col), { ...data, createdAt: serverTimestamp() }); setSyncStatus('online'); return ref.id; }
+  catch (e) { setSyncStatus('error'); toast('Save failed: ' + e.message, 'error'); throw e; }
+}
+async function fbUpdate(col, id, data) {
+  setSyncStatus('syncing');
+  try { await updateDoc(doc(db, col, id), { ...data, updatedAt: serverTimestamp() }); setSyncStatus('online'); }
+  catch (e) { setSyncStatus('error'); toast('Update failed: ' + e.message, 'error'); throw e; }
+}
+async function fbDelete(col, id) {
+  setSyncStatus('syncing');
+  try { await deleteDoc(doc(db, col, id)); setSyncStatus('online'); }
+  catch (e) { setSyncStatus('error'); toast('Delete failed: ' + e.message, 'error'); throw e; }
+}
+async function fbSetDoc(col, id, data) {
+  setSyncStatus('syncing');
+  try { await setDoc(doc(db, col, id), { ...data, updatedAt: serverTimestamp() }); setSyncStatus('online'); }
+  catch (e) { setSyncStatus('error'); toast('Sync failed: ' + e.message, 'error'); throw e; }
+}
+
+// ─── REAL-TIME LISTENERS ───────────────────────────────────────
+function setupListeners() {
+  onSnapshot(collection(db, 'songs'), snap => {
+    state.songs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderSongs(); renderDashboard(); updateStats();
+  });
+  onSnapshot(collection(db, 'plans'), snap => {
+    state.plans = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderPlans(); renderDashboard(); updateStats();
+  });
+  onSnapshot(collection(db, 'events'), snap => {
+    state.events = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderSchedule(); renderDashboard(); updateStats();
+  });
+  onSnapshot(collection(db, 'members'), snap => {
+    state.members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderMembers(); updateStats();
+  });
+  onSnapshot(doc(db, 'config', 'lineup'), snap => {
+    if (snap.exists()) {
+      const d = snap.data();
+      state.lineup = d.items || []; state.lineupNotes = d.notes || ''; state.lineupTeam = d.team || [];
+    } else { state.lineup = []; state.lineupNotes = ''; state.lineupTeam = []; }
+    renderLineup(); renderDashboard();
+  });
+  setSyncStatus('online');
+  document.getElementById('loading-overlay').classList.add('hidden');
+  renderDashboard();
+}
+
+// ─── NAVIGATION ────────────────────────────────────────────────
+window.navigate = function(page, songId) {
+  state.currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  if (page === 'song-detail' && songId !== undefined) {
+    state.currentSong = state.songs.find(s => s.id === songId);
+    state.semitone = 0;
+    state.viewMode = 'chords-lyrics';
+    if (state.currentSong && state.currentSong.bpm) {
+      metro.bpm = parseInt(state.currentSong.bpm) || 120;
+      updateMetroUI();
+    }
+    // Reset view mode buttons when entering song detail
+    setTimeout(() => {
+      document.querySelectorAll('.view-mode-btn').forEach(b => b.classList.remove('active'));
+      const firstBtn = document.querySelector('.view-mode-btn');
+      if (firstBtn) firstBtn.classList.add('active');
+      renderBeatDots();
+      renderSongDetail();
+    }, 50);
+  }
+
+  stopMetronome();
+
+  const pg = document.getElementById('page-' + page);
+  if (pg) pg.classList.add('active');
+
+  const navMap = { 'dashboard': 0, 'schedule': 1, 'plans': 2, 'songs': 3, 'lineup': 4 };
+  const navEls = document.querySelectorAll('.nav-item');
+  const idx = navMap[page];
+  if (idx !== undefined && navEls[idx]) navEls[idx].classList.add('active');
+
+  const bnMap = { 'dashboard': 'bn-dashboard', 'songs': 'bn-songs', 'song-detail': 'bn-songs',
+    'lineup': 'bn-lineup', 'schedule': 'bn-schedule', 'plans': 'bn-schedule', 'members': 'bn-members' };
+  document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
+  const bnId = bnMap[page];
+  if (bnId) { const bnEl = document.getElementById(bnId); if (bnEl) bnEl.classList.add('active'); }
+
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'songs') renderSongs();
+  if (page === 'plans') renderPlans();
+  if (page === 'schedule') renderSchedule();
+  if (page === 'lineup') renderLineup();
+  if (page === 'members') renderMembers();
+
+  document.getElementById('content').scrollTo(0, 0);
+};
+
+// ─── VIEW MODE ─────────────────────────────────────────────────
+window.setViewMode = function(mode, el) {
+  state.viewMode = mode;
+  document.querySelectorAll('.view-mode-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const titles = { 'chords-lyrics': '🎼 Lyrics & Chords', 'nashville-lyrics': '🔢 Nashville + Lyrics', 'lyrics-only': '📝 Lyrics Only' };
+  document.getElementById('lyrics-section-title').textContent = titles[mode];
+  renderLyricsDisplay();
+};
+
+// ─── STATS ─────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('stat-songs').textContent = state.songs.length;
+  document.getElementById('stat-plans').textContent = state.plans.length;
+  document.getElementById('stat-events').textContent = state.events.length;
+  document.getElementById('stat-members').textContent = state.members.length;
+}
+
+// ─── DASHBOARD ─────────────────────────────────────────────────
+function renderDashboard() {
+  updateStats();
+  const cats = {};
+  state.songs.forEach(s => { cats[s.category] = (cats[s.category] || 0) + 1; });
+  const catColors = { 'Praise & Worship': 'var(--gold)', 'Hymns': '#a07ae8', 'Contemporary': '#6ab8d4', 'Slow Worship': '#f0b090', 'Offering': 'var(--green)', 'Other': 'var(--muted)' };
+  const catGrid = document.getElementById('cat-grid');
+  catGrid.innerHTML = Object.keys(cats).length === 0
+    ? '<div class="empty" style="grid-column:1/-1"><div class="empty-text">No songs yet</div></div>'
+    : Object.entries(cats).map(([cat, count]) => `
+        <div style="background:rgba(2,12,26,0.5);border:1px solid rgba(21,59,99,0.9);border-radius:var(--radius-sm);padding:12px;text-align:center;cursor:pointer" onclick="navigate('songs')">
+          <div style="font-size:20px;font-weight:700;color:${catColors[cat] || 'var(--gold)'};font-family:'Cinzel',serif">${count}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${cat}</div>
+        </div>`).join('');
+
+  const recent = [...state.songs].slice(-4).reverse();
+  document.getElementById('recent-songs').innerHTML = recent.length === 0
+    ? '<div class="empty"><div class="empty-icon">🎵</div><div class="empty-text">No songs yet</div></div>'
+    : recent.map(s => `
+      <div class="lineup-song" onclick="navigate('song-detail','${s.id}')">
+        <div style="font-size:16px">🎵</div>
+        <div class="lineup-info"><div class="lineup-title">${s.title}</div><div class="lineup-key">${s.key || '?'} • ${s.category || 'Uncategorized'}</div></div>
+        <span class="badge badge-gold">${s.key || '?'}</span>
+      </div>`).join('');
+
+  const upcoming = state.events.filter(e => new Date(e.date) >= new Date()).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const nsEl = document.getElementById('next-service-widget');
+  if (upcoming.length === 0) {
+    nsEl.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><div class="empty-text">No upcoming services</div></div>';
+  } else {
+    const e = upcoming[0];
+    const d = new Date(e.date);
+    nsEl.innerHTML = `<div class="schedule-item" style="background:rgba(2,12,26,0.4)">
+      <div class="sched-date">
+        <div class="sched-day">${d.toLocaleDateString('en',{weekday:'short'})}</div>
+        <div class="sched-num">${d.getDate()}</div>
+      </div>
+      <div class="sched-info"><div class="sched-title">${e.title}</div><div class="sched-sub">${e.time || ''} ${e.location ? '• ' + e.location : ''}</div></div>
+      <span class="badge badge-${e.type === 'Service' ? 'gold' : e.type === 'Meeting' ? 'purple' : 'blue'}">${e.type}</span>
+    </div>`;
+  }
+
+  const dlEl = document.getElementById('dash-lineup');
+  if (state.lineup.length === 0) {
+    dlEl.innerHTML = '<div class="empty"><div class="empty-icon">🎶</div><div class="empty-text">No lineup set</div></div>';
+  } else {
+    dlEl.innerHTML = state.lineup.slice(0, 4).map((item, i) => {
+      const s = state.songs.find(x => x.id === item.songId);
+      if (!s) return '';
+      return `<div class="lineup-song" onclick="navigate('song-detail','${s.id}')">
+        <div class="lineup-num">${i + 1}</div>
+        <div class="lineup-info"><div class="lineup-title">${s.title}</div><div class="lineup-key">${item.key || s.key} • ${s.category}</div></div>
+      </div>`;
+    }).join('');
+    if (state.lineup.length > 4) dlEl.innerHTML += `<div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">+${state.lineup.length - 4} more</div>`;
+  }
+}
+
+// ─── SONGS ─────────────────────────────────────────────────────
+function renderSongs() {
+  let filtered = state.songs;
+  const q = (document.getElementById('song-search') || { value: '' }).value.toLowerCase();
+  if (q) filtered = filtered.filter(s => s.title.toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q));
+  if (state.catFilter !== 'all') filtered = filtered.filter(s => s.category === state.catFilter);
+  const grid = document.getElementById('songs-grid');
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🎵</div><div class="empty-text">No songs found</div></div>';
+    return;
+  }
+  grid.innerHTML = filtered.map(s => `
+    <div class="song-card" onclick="navigate('song-detail','${s.id}')">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+        <div class="song-title">${s.title}</div>
+        <span class="badge badge-gold" style="flex-shrink:0">${s.key || '?'}</span>
+      </div>
+      <div class="song-meta" style="margin-top:6px">
+        ${s.artist ? `<span>🎤 ${s.artist}</span>` : ''}
+        <span class="badge badge-${catBadge(s.category)}">${s.category || 'Uncategorized'}</span>
+      </div>
+      ${s.bpm ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">♩ ${s.bpm} BPM</div>` : ''}
+      <div class="song-actions">
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();navigate('song-detail','${s.id}')">View</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();addToLineupDirect('${s.id}')">+ Lineup</button>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteSong('${s.id}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function catBadge(cat) {
+  return { 'Praise & Worship': 'gold', 'Hymns': 'purple', 'Contemporary': 'blue', 'Slow Worship': 'blue', 'Offering': 'green' }[cat] || 'gold';
+}
+
+window.filterSongs = () => renderSongs();
+window.setCatFilter = (cat, el) => {
+  state.catFilter = cat;
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderSongs();
+};
+
+window.deleteSong = async (id) => {
+  const song = state.songs.find(s => s.id === id);
+  const ok = await customConfirm(`Delete "${song ? song.title : 'this song'}"?`, '🗑️ Delete Song', 'Delete');
+  if (!ok) return;
+  try { await fbDelete('songs', id); const nl = state.lineup.filter(l => l.songId !== id); if (nl.length !== state.lineup.length) await fbSetDoc('config', 'lineup', { items: nl, notes: state.lineupNotes, team: state.lineupTeam }); toast('Song deleted', 'success'); } catch(e) {}
+};
+
+// ─── SONG DETAIL ───────────────────────────────────────────────
+function transposeChordFull(chord, semitones) {
+  return chord.replace(/([A-G][b#]?)([^\/]*)(\/[A-G][b#]?)?/, (full, root, quality, bass) => {
+    const norm = normalizeChord(root);
+    const idx = CHROMATIC.indexOf(norm);
+    if (idx === -1) return full;
+    const newRoot = CHROMATIC[(idx + semitones + 1200) % 12];
+    let result = newRoot + (quality || '');
+    if (bass) {
+      const bassNote = bass.slice(1);
+      const normBass = normalizeChord(bassNote);
+      const bassIdx = CHROMATIC.indexOf(normBass);
+      result += bassIdx !== -1 ? '/' + CHROMATIC[(bassIdx + semitones + 1200) % 12] : bass;
+    }
+    return result;
+  });
+}
+
+function chordToNashville(chord, baseKey) {
+  const match = chord.match(/^([A-G][b#]?)(.*)/);
+  if (!match) return chord;
+  const root = normalizeChord(match[1]);
+  const quality = match[2] || '';
+  const baseNorm = normalizeChord(baseKey || 'C');
+  const baseIdx = CHROMATIC.indexOf(baseNorm);
+  const rootIdx = CHROMATIC.indexOf(root);
+  if (baseIdx === -1 || rootIdx === -1) return chord;
+  const interval = (rootIdx - baseIdx + 12) % 12;
+  const numMap = { 0:'I',2:'II',4:'III',5:'IV',7:'V',9:'VI',11:'VII',1:'♭II',3:'♭III',6:'♭V',8:'♭VI',10:'♭VII' };
+  const num = numMap[interval] || '?';
+  const isMinor = quality.startsWith('m') && !quality.startsWith('maj');
+  const nashNum = isMinor ? num.toLowerCase() : num;
+  return nashNum + quality.replace(/^m/, '');
+}
+
+function parseLyricsChords(raw) {
+  if (!raw) return [];
+  const lines = raw.split('\n');
+  const sections = [];
+  let currentSection = { label: '', lines: [] };
+  for (let line of lines) {
+    if (line.startsWith('[') && line.endsWith(']')) {
+      if (currentSection.label || currentSection.lines.length) sections.push(currentSection);
+      currentSection = { label: line.slice(1, -1), lines: [] };
+    } else { currentSection.lines.push(line); }
+  }
+  if (currentSection.label || currentSection.lines.length) sections.push(currentSection);
+  return sections;
+}
+
+function isChordLine(line) {
+  const words = line.trim().split(/\s+/);
+  return words.length > 0 && words.filter(w => /^[A-G][b#]?/.test(w)).length / words.length > 0.5;
+}
+
+function renderLyricsChords(sections, semitone, viewMode, baseKey) {
+  if (!sections || sections.length === 0)
+    return '<div class="empty"><div class="empty-icon">📝</div><div class="empty-text">No lyrics added yet</div></div>';
+  let html = '';
+  for (const sec of sections) {
+    if (sec.label) html += `<div class="section-label">${sec.label}</div>`;
+    for (const line of sec.lines) {
+      if (isChordLine(line)) {
+        if (viewMode === 'lyrics-only') continue;
+        const words = line.trim().split(/\s+/);
+        if (viewMode === 'nashville-lyrics') {
+          const nashLine = words.map(w => /^[A-G][b#]?/.test(w) ? chordToNashville(transposeChordFull(w, semitone), baseKey) : w).join('  ');
+          html += `<div class="nashville-line">${nashLine.split('  ').map(n => n ? `<span class="nashville-numeral">${n}</span>` : '').join(' ')}</div>`;
+        } else {
+          const transposed = words.map(w => /^[A-G][b#]?/.test(w) ? transposeChordFull(w, semitone) : w).join('  ');
+          html += `<div style="font-family:'Fira Code',monospace;font-size:13px;color:var(--gold);margin:6px 0 0;letter-spacing:.5px;white-space:pre">${transposed}</div>`;
+        }
+      } else {
+        html += `<div style="font-size:14px;color:var(--text);margin:0 0 2px;line-height:1.6">${line || '<br>'}</div>`;
+      }
+    }
+    html += '<div style="margin-bottom:14px"></div>';
+  }
+  return `<div class="chord-section">${html}</div>`;
+}
+
+function renderSongDetail() {
+  const s = state.currentSong;
+  if (!s) return;
+  document.getElementById('detail-header').innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div style="min-width:0;flex:1">
+        <div class="song-detail-title">${s.title}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          ${s.artist ? `<span class="badge badge-blue">🎤 ${s.artist}</span>` : ''}
+          <span class="badge badge-gold">Key: ${s.key || '?'}</span>
+          <span class="badge badge-${catBadge(s.category)}">${s.category || 'Uncategorized'}</span>
+          ${s.bpm ? `<span class="badge badge-purple">♩ ${s.bpm} BPM</span>` : ''}
+          ${s.timeSignature ? `<span class="badge badge-green">⏱ ${s.timeSignature}</span>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn btn-outline btn-sm" onclick="addToLineupDirect('${s.id}')">+ Lineup</button>
+        <button class="btn btn-gold btn-sm" onclick="openEditSong('${s.id}')">Edit</button>
+      </div>
+    </div>`;
+
+  const currentKey = transposeChordFull(s.key || 'C', state.semitone);
+  document.getElementById('key-buttons').innerHTML = CHROMATIC.map(k => `<button class="key-btn${k === currentKey ? ' active' : ''}" onclick="setKey('${k}')">${k}</button>`).join('');
+  document.getElementById('semitone-display').textContent = (state.semitone >= 0 ? '+' : '') + state.semitone;
+
+  // Set metronome BPM from song if available
+  if (s.bpm) {
+    metro.bpm = parseInt(s.bpm) || 120;
+    updateMetroUI();
+  }
+
+  // Set time signature from song
+  if (s.timeSignature) {
+    const beats = parseInt(s.timeSignature.split('/')[0]) || 4;
+    metro.beatsPerMeasure = beats;
+    document.querySelectorAll('.metro-time-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent === s.timeSignature);
+    });
+    renderBeatDots();
+  }
+
+  renderYT();
+  renderLyricsDisplay();
+
+  const notesSection = document.getElementById('notes-section');
+  const notesDisplay = document.getElementById('notes-display');
+  if (s.notes) { notesSection.style.display = 'block'; notesDisplay.textContent = s.notes; }
+  else { notesSection.style.display = 'none'; }
+}
+
+function renderYT() {
+  const s = state.currentSong;
+  if (!s) return;
+  const container = document.getElementById('yt-container');
+  if (s.ytLink) {
+    const videoId = extractYTId(s.ytLink);
+    container.innerHTML = videoId
+      ? `<iframe src="https://www.youtube.com/embed/${videoId}" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>`
+      : `<div class="yt-placeholder"><div class="yt-play">⚠</div><div style="font-size:13px;color:var(--red)">Invalid YouTube URL</div><button class="btn btn-outline btn-sm" onclick="editYTLink()">Change</button></div>`;
+  } else {
+    container.innerHTML = `<div class="yt-placeholder" onclick="editYTLink()"><div class="yt-play">▶</div><div style="font-size:13px;color:var(--muted)">Tap to add YouTube practice link</div></div>`;
+  }
+}
+
+function extractYTId(url) {
+  for (const p of [/youtu\.be\/([^?&]+)/, /v=([^?&]+)/, /embed\/([^?&]+)/, /shorts\/([^?&]+)/]) {
+    const m = url.match(p); if (m) return m[1];
+  }
+  return null;
+}
+
+window.editYTLink = () => {
+  const s = state.currentSong;
+  showPromptModal('YouTube Practice Link', 'Enter YouTube URL', s.ytLink || '', async url => {
+    s.ytLink = url.trim();
+    await fbUpdate('songs', s.id, { ytLink: s.ytLink });
+    renderYT();
+    toast('Practice link saved!', 'success');
+  });
+};
+
+function renderLyricsDisplay() {
+  const s = state.currentSong;
+  const sections = parseLyricsChords(s.lyrics || '');
+  const currentKey = transposeChordFull(s.key || 'C', state.semitone);
+  document.getElementById('lyrics-chords-display').innerHTML = renderLyricsChords(sections, state.semitone, state.viewMode, currentKey);
+}
+
+window.transpose = dir => { state.semitone = Math.max(-12, Math.min(12, state.semitone + dir)); renderSongDetail(); };
+window.setKey = key => {
+  const s = state.currentSong;
+  const origIdx = CHROMATIC.indexOf(normalizeChord(s.key || 'C'));
+  const newIdx = CHROMATIC.indexOf(key);
+  state.semitone = (newIdx - origIdx + 12) % 12;
+  renderSongDetail();
+};
+window.resetTranspose = () => { state.semitone = 0; renderSongDetail(); };
+
+// ─── PLANS ─────────────────────────────────────────────────────
+function renderPlans() {
+  const list = document.getElementById('plans-list');
+  if (state.plans.length === 0) {
+    list.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">📋</div><div class="empty-text">No plans yet. Create one!</div></div>';
+    return;
+  }
+  list.innerHTML = state.plans.map(p => {
+    const songs = (p.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+    return `<div class="plan-card">
+      <div class="plan-header">
+        <div><div class="plan-title">${p.title}</div><div class="plan-date" style="margin-top:4px">${p.date || 'No date set'}</div></div>
+        <div style="display:flex;gap:6px;align-items:flex-start">
+          <span class="badge badge-${p.type === 'Sunday Service' ? 'gold' : 'purple'}">${p.type || 'Service'}</span>
+          <button class="btn btn-danger btn-sm" onclick="deletePlan('${p.id}')">✕</button>
+        </div>
+      </div>
+      <div class="plan-songs">
+        ${songs.length === 0 ? '<div style="font-size:13px;color:var(--muted)">No songs added</div>'
+          : songs.map((s, i) => `<div class="plan-song-row"><span style="color:var(--gold);font-family:'Fira Code',monospace;font-size:11px">${i + 1}.</span><span>${s.title}</span><span class="badge badge-gold" style="margin-left:auto">${s.key || '?'}</span></div>`).join('')}
+      </div>
+      ${p.notes ? `<div class="notes-box" style="margin-top:10px;font-size:12px">${p.notes}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+window.deletePlan = async id => {
+  const ok = await customConfirm('Delete this service plan?', '🗑️ Delete Plan');
+  if (!ok) return;
+  await fbDelete('plans', id);
+  toast('Plan deleted', 'success');
+};
+
+// ─── SCHEDULE ──────────────────────────────────────────────────
+function renderSchedule() {
+  const list = document.getElementById('schedule-list');
+  const sorted = [...state.events].sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (sorted.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><div class="empty-text">No events scheduled</div></div>';
+    return;
+  }
+  const typeMap = { 'Service': 'gold', 'Meeting': 'purple', 'Practice': 'blue', 'Other': 'green' };
+  list.innerHTML = sorted.map(e => {
+    const d = new Date(e.date);
+    return `<div class="schedule-item">
+      <div class="sched-date">
+        <div class="sched-day">${d.toLocaleDateString('en', { weekday: 'short' })}</div>
+        <div class="sched-num">${d.getDate()}</div>
+        <div class="sched-day">${d.toLocaleDateString('en', { month: 'short' })}</div>
+      </div>
+      <div class="sched-info">
+        <div class="sched-title">${e.title}</div>
+        <div class="sched-sub">${e.time || ''} ${e.location ? '• ' + e.location : ''}</div>
+        ${e.description ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${e.description}</div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0">
+        <span class="badge badge-${typeMap[e.type] || 'gold'}">${e.type || 'Event'}</span>
+        <button class="btn btn-danger btn-sm" onclick="deleteEvent('${e.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.deleteEvent = async id => {
+  const ok = await customConfirm('Remove this event?', '🗑️ Delete Event', 'Remove');
+  if (!ok) return;
+  await fbDelete('events', id);
+  toast('Event removed', 'success');
+};
+
+// ─── LINEUP ────────────────────────────────────────────────────
+function renderLineup() {
+  const list = document.getElementById('lineup-list');
+  if (state.lineup.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🎵</div><div class="empty-text">Add songs to the lineup</div></div>';
+  } else {
+    list.innerHTML = state.lineup.map((item, i) => {
+      const s = state.songs.find(x => x.id === item.songId);
+      if (!s) return '';
+      return `<div class="lineup-song">
+        <div class="lineup-num">${i + 1}</div>
+        <div class="lineup-info" onclick="navigate('song-detail','${s.id}')">
+          <div class="lineup-title">${s.title}</div>
+          <div class="lineup-key">${item.key || s.key} • ${s.category}</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0">
+          ${i > 0 ? `<button class="btn btn-icon btn-outline" onclick="moveLineup(${i},-1)">↑</button>` : ''}
+          ${i < state.lineup.length - 1 ? `<button class="btn btn-icon btn-outline" onclick="moveLineup(${i},1)">↓</button>` : ''}
+          <button class="btn btn-danger btn-icon" onclick="removeFromLineup(${i})">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const notesEl = document.getElementById('lineup-notes');
+  if (notesEl) notesEl.value = state.lineupNotes;
+
+  const roleColors = { 'Worship Leader': '#c9a84c', 'Guitarist': '#7c5cbf', 'Bassist': '#4a8fa8', 'Drummer': '#e88c7a', 'Keys': '#50c878', 'Vocalist': '#e05555', 'Sound': '#aaaacc' };
+  const teamEl = document.getElementById('lineup-team');
+  if (teamEl) {
+    if (state.lineupTeam.length === 0) {
+      teamEl.innerHTML = '<div style="font-size:13px;color:var(--muted)">No team assigned</div>';
+    } else {
+      teamEl.innerHTML = state.lineupTeam.map(mid => {
+        const m = state.members.find(x => x.id === mid);
+        if (!m) return '';
+        return `<div class="member-tag"><div class="member-dot" style="background:${roleColors[m.role] || 'var(--gold)'}"></div>${m.name} <span style="color:var(--muted)">${m.role}</span></div>`;
+      }).join('');
+    }
+  }
+}
+
+window.moveLineup = async (idx, dir) => {
+  const arr = [...state.lineup];
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= arr.length) return;
+  [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+  await fbSetDoc('config', 'lineup', { items: arr, notes: state.lineupNotes, team: state.lineupTeam });
+};
+
+window.removeFromLineup = async idx => {
+  const arr = [...state.lineup];
+  arr.splice(idx, 1);
+  await fbSetDoc('config', 'lineup', { items: arr, notes: state.lineupNotes, team: state.lineupTeam });
+  toast('Removed from lineup', 'success');
+};
+
+window.clearLineup = async () => {
+  const ok = await customConfirm('Clear all songs from lineup?', '🗑️ Clear Lineup', 'Clear');
+  if (!ok) return;
+  await fbSetDoc('config', 'lineup', { items: [], notes: state.lineupNotes, team: state.lineupTeam });
+  toast('Lineup cleared', 'success');
+};
+
+window.saveLineupNotes = async () => {
+  state.lineupNotes = document.getElementById('lineup-notes').value;
+  await fbSetDoc('config', 'lineup', { items: state.lineup, notes: state.lineupNotes, team: state.lineupTeam });
+};
+
+window.addToLineupDirect = async (songId) => {
+  if (state.lineup.find(l => l.songId === songId)) { toast('Already in lineup', 'error'); return; }
+  const s = state.songs.find(x => x.id === songId);
+  const newLineup = [...state.lineup, { songId, key: s.key }];
+  await fbSetDoc('config', 'lineup', { items: newLineup, notes: state.lineupNotes, team: state.lineupTeam });
+  toast(`"${s.title}" added to lineup!`, 'success');
+};
+
+// ─── MEMBERS ───────────────────────────────────────────────────
+const roleColors = { 'Worship Leader': '#c9a84c', 'Guitarist': '#7c5cbf', 'Bassist': '#4a8fa8', 'Drummer': '#e88c7a', 'Keys': '#50c878', 'Vocalist': '#e05555', 'Sound': '#aaaacc' };
+
+function renderMembers() {
+  const grid = document.getElementById('members-grid');
+  if (state.members.length === 0) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">👥</div><div class="empty-text">Add your worship team members</div></div>';
+    return;
+  }
+  grid.innerHTML = state.members.map(m => {
+    const avatarHtml = m.photo
+      ? `<img src="${m.photo}" class="member-avatar" alt="${m.name}" style="cursor:pointer" onclick="openProfile('${m.id}')">`
+      : `<div class="member-avatar-placeholder" style="background:linear-gradient(135deg,${roleColors[m.role] || 'var(--gold)'},rgba(2,12,26,0.6));cursor:pointer" onclick="openProfile('${m.id}')">${m.name[0]}</div>`;
+
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px;cursor:pointer" onclick="openProfile('${m.id}')">
+      <div style="display:flex;align-items:center;gap:12px">
+        ${avatarHtml}
+        <div style="min-width:0;flex:1">
+          <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.name}</div>
+          <div style="font-size:12px;color:var(--muted)">${m.role}</div>
+        </div>
+        <button class="btn btn-danger btn-icon" style="flex-shrink:0" onclick="event.stopPropagation();deleteMember('${m.id}')">✕</button>
+      </div>
+      ${m.email ? `<div style="font-size:12px;color:var(--muted);word-break:break-all">✉ ${m.email}</div>` : ''}
+      ${m.bio ? `<div style="font-size:12px;color:var(--muted);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${m.bio}</div>` : ''}
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span class="badge" style="background:rgba(0,0,0,.3);border:1px solid ${roleColors[m.role] || 'var(--gold)'};color:${roleColors[m.role] || 'var(--gold)'}">${m.role}</span>
+        ${(m.photos || []).length > 0 ? `<span style="font-size:11px;color:var(--muted)">📷 ${m.photos.length} photo${m.photos.length > 1 ? 's' : ''}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── MEMBER PROFILE (Facebook-style) ────────────────────────────
+window.openProfile = function(memberId) {
+  state.profileMemberId = memberId;
+  const m = state.members.find(x => x.id === memberId);
+  if (!m) return;
+
+  // Cover bg based on role color
+  const color = roleColors[m.role] || '#c9a84c';
+  document.getElementById('profile-cover').style.background = `linear-gradient(135deg, ${color}22, #061422, #0d2a4a)`;
+
+  // Avatar
+  const avatarWrap = document.getElementById('profile-avatar-wrap');
+  avatarWrap.innerHTML = m.photo
+    ? `<img src="${m.photo}" class="profile-avatar-lg" onclick="triggerAvatarChange('${m.id}')" title="Tap to change photo" style="cursor:pointer">`
+    : `<div class="profile-avatar-lg-placeholder" style="background:linear-gradient(135deg,${color},rgba(2,12,26,0.8));cursor:pointer" onclick="triggerAvatarChange('${m.id}')" title="Tap to add photo">${m.name[0]}</div>`;
+
+  // Body
+  const body = document.getElementById('profile-body');
+  const photos = m.photos || [];
+
+  body.innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div>
+        <div class="profile-name">${m.name}</div>
+        <div class="profile-role-badge" style="background:${color}22;border:1px solid ${color}55;color:${color}">${m.role}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn btn-outline btn-sm" onclick="openEditProfile('${m.id}')">✏️ Edit</button>
+        <button class="btn btn-teal btn-sm" onclick="triggerAvatarChange('${m.id}')">📷 Photo</button>
+      </div>
+    </div>
+
+    ${m.bio
+      ? `<div class="profile-bio">${m.bio}</div>`
+      : `<div class="profile-bio-empty">No bio yet. Tap Edit to add one.</div>`}
+
+    <div class="profile-contact-row">
+      ${m.email ? `<div class="profile-contact-item">✉️ ${m.email}</div>` : ''}
+      ${m.phone ? `<div class="profile-contact-item">📞 ${m.phone}</div>` : ''}
+    </div>
+
+    ${m.notes ? `<div class="profile-section-title">📝 Notes</div><div class="profile-notes-box">${m.notes}</div>` : ''}
+
+    <div class="profile-section-title">📷 Photos <span style="color:var(--muted);font-size:11px;font-weight:400">(${photos.length})</span></div>
+    <div class="profile-photos-grid" id="profile-photos-grid">
+      ${photos.map((photo, i) => `
+        <div class="profile-photo-thumb">
+          <img src="${photo}" alt="Photo ${i+1}" onclick="openLightbox('${m.id}',${i})">
+          <button class="photo-delete-btn" onclick="deleteProfilePhoto('${m.id}',${i})" title="Delete photo">✕</button>
+        </div>`).join('')}
+      <div class="photo-add-tile" onclick="addProfilePhoto('${m.id}')">
+        <div style="font-size:24px;opacity:.6">+</div>
+        <div style="font-size:10px;color:var(--muted)">Add Photo</div>
+      </div>
+    </div>
+
+    <input type="file" id="profile-photo-input" accept="image/*" style="display:none" onchange="handleProfilePhoto(event,'${m.id}')">
+    <input type="file" id="avatar-photo-input" accept="image/*" style="display:none" onchange="handleAvatarPhoto(event,'${m.id}')">
+  `;
+
+  document.getElementById('profile-overlay').classList.add('open');
+};
+
+window.closeProfile = function() {
+  document.getElementById('profile-overlay').classList.remove('open');
+};
+
+document.getElementById('profile-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('profile-overlay')) closeProfile();
+});
+
+window.openEditProfile = function(memberId) {
+  const m = state.members.find(x => x.id === memberId);
+  if (!m) return;
+  closeProfile();
+  setTimeout(() => {
+    document.getElementById('modal-title').textContent = '✏️ Edit Profile';
+    document.getElementById('modal-body').innerHTML = `
+      <div class="modal-form">
+        <div class="input-group"><label>Full Name</label><input id="ep-name" value="${m.name || ''}"></div>
+        <div class="input-group"><label>Role</label>
+          <select id="ep-role">${['Worship Leader','Guitarist','Bassist','Drummer','Keys','Vocalist','Sound'].map(r => `<option ${r === m.role ? 'selected' : ''}>${r}</option>`).join('')}</select>
+        </div>
+        <div class="input-group"><label>Bio</label><textarea id="ep-bio" style="min-height:80px" placeholder="Share a little about yourself...">${m.bio || ''}</textarea></div>
+        <div class="grid-2">
+          <div class="input-group"><label>Email</label><input id="ep-email" type="email" value="${m.email || ''}"></div>
+          <div class="input-group"><label>Phone</label><input id="ep-phone" value="${m.phone || ''}"></div>
+        </div>
+        <div class="input-group"><label>Notes</label><textarea id="ep-notes">${m.notes || ''}</textarea></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-gold" onclick="saveProfile('${m.id}')">Save</button>
+        </div>
+      </div>`;
+    document.getElementById('modal-overlay').classList.add('open');
+  }, 200);
+};
+
+window.saveProfile = async (memberId) => {
+  const data = {
+    name: document.getElementById('ep-name').value.trim(),
+    role: document.getElementById('ep-role').value,
+    bio: document.getElementById('ep-bio').value.trim(),
+    email: document.getElementById('ep-email').value.trim(),
+    phone: document.getElementById('ep-phone').value.trim(),
+    notes: document.getElementById('ep-notes').value.trim()
+  };
+  if (!data.name) { toast('Name required!', 'error'); return; }
+  closeModal();
+  await fbUpdate('members', memberId, data);
+  toast('Profile updated!', 'success');
+  // Reopen profile
+  setTimeout(() => openProfile(memberId), 400);
+};
+
+window.addProfilePhoto = function(memberId) {
+  document.getElementById('profile-photo-input').click();
+};
+
+window.triggerAvatarChange = function(memberId) {
+  document.getElementById('avatar-photo-input').click();
+};
+
+window.handleProfilePhoto = async function(e, memberId) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { toast('Photo must be under 5MB', 'error'); return; }
+  toast('Adding photo...', 'info');
+  const base64 = await fileToBase64(file);
+  const resized = await resizeImage(base64, 600);
+  const m = state.members.find(x => x.id === memberId);
+  const photos = [...(m.photos || []), resized];
+  await fbUpdate('members', memberId, { photos });
+  toast('Photo added!', 'success');
+  e.target.value = '';
+  setTimeout(() => openProfile(memberId), 400);
+};
+
+window.handleAvatarPhoto = async function(e, memberId) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { toast('Photo must be under 5MB', 'error'); return; }
+  toast('Updating avatar...', 'info');
+  const base64 = await fileToBase64(file);
+  const resized = await resizeImage(base64, 200);
+  await fbUpdate('members', memberId, { photo: resized });
+  toast('Avatar updated!', 'success');
+  e.target.value = '';
+  setTimeout(() => openProfile(memberId), 400);
+};
+
+window.deleteProfilePhoto = async function(memberId, photoIndex) {
+  const ok = await customConfirm('Remove this photo?', '🗑️ Delete Photo', 'Remove');
+  if (!ok) return;
+  const m = state.members.find(x => x.id === memberId);
+  const photos = [...(m.photos || [])];
+  photos.splice(photoIndex, 1);
+  await fbUpdate('members', memberId, { photos });
+  toast('Photo removed', 'success');
+  setTimeout(() => openProfile(memberId), 400);
+};
+
+window.openLightbox = function(memberId, photoIndex) {
+  const m = state.members.find(x => x.id === memberId);
+  if (!m || !m.photos) return;
+  document.getElementById('lightbox-img').src = m.photos[photoIndex];
+  document.getElementById('photo-lightbox').classList.add('open');
+};
+
+window.closeLightbox = function() {
+  document.getElementById('photo-lightbox').classList.remove('open');
+};
+
+// ─── CHANGE AVATAR (from member card) ─────────────────────────
+window.changePhoto = function(memberId) {
+  window.triggerAvatarChange(memberId);
+};
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function resizeImage(base64, maxSize) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > maxSize) { h = h * maxSize / w; w = maxSize; } }
+      else { if (h > maxSize) { w = w * maxSize / h; h = maxSize; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.src = base64;
+  });
+}
+
+window.deleteMember = async id => {
+  const m = state.members.find(x => x.id === id);
+  const ok = await customConfirm(`Remove ${m ? m.name : 'this member'} from the team?`, '🗑️ Remove Member', 'Remove');
+  if (!ok) return;
+  state.lineupTeam = state.lineupTeam.filter(mid => mid !== id);
+  await fbDelete('members', id);
+  await fbSetDoc('config', 'lineup', { items: state.lineup, notes: state.lineupNotes, team: state.lineupTeam });
+  toast('Member removed', 'success');
+};
+
+// ─── MODALS ────────────────────────────────────────────────────
+window.openModal = function(type, data) {
+  document.getElementById('modal-overlay').classList.add('open');
+  const title = document.getElementById('modal-title');
+  const body = document.getElementById('modal-body');
+
+  if (type === 'addSong') {
+    title.textContent = '🎵 Add New Song';
+    body.innerHTML = `<div class="modal-form">
+      <div class="grid-2">
+        <div class="input-group"><label>Song Title *</label><input id="f-title" placeholder="Amazing Grace..."></div>
+        <div class="input-group"><label>Artist / Songwriter</label><input id="f-artist" placeholder="Hillsong..."></div>
+      </div>
+      <div class="grid-2">
+        <div class="input-group"><label>Original Key</label><select id="f-key">${CHROMATIC.map(k => `<option>${k}</option>`).join('')}</select></div>
+        <div class="input-group"><label>Category</label><select id="f-cat"><option>Praise & Worship</option><option>Hymns</option><option>Contemporary</option><option>Slow Worship</option><option>Offering</option><option>Other</option></select></div>
+      </div>
+      <div class="grid-2">
+        <div class="input-group"><label>BPM</label><input id="f-bpm" type="number" placeholder="120" inputmode="numeric"></div>
+        <div class="input-group"><label>Time Signature</label><select id="f-time"><option>4/4</option><option>3/4</option><option>6/8</option><option>2/4</option></select></div>
+      </div>
+      <div class="input-group"><label>YouTube Practice Link</label><input id="f-yt" placeholder="https://www.youtube.com/watch?v=..." inputmode="url"></div>
+      <div class="input-group">
+        <label>Lyrics & Chords</label>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Use [Section] for labels. Put chord lines before lyric lines.</div>
+        <textarea id="f-lyrics" style="min-height:160px;font-family:'Fira Code',monospace;font-size:13px" placeholder="[Verse 1]&#10;Am    F     C     G&#10;Amazing grace how sweet the sound"></textarea>
+      </div>
+      <div class="input-group"><label>Song Notes</label><textarea id="f-notes" placeholder="Worship team notes, key changes..."></textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="saveSong()">Save Song</button>
+      </div>
+    </div>`;
+  }
+  else if (type === 'editSong') {
+    const s = data;
+    title.textContent = '✏️ Edit Song';
+    body.innerHTML = `<div class="modal-form">
+      <div class="grid-2">
+        <div class="input-group"><label>Song Title *</label><input id="f-title" value="${s.title || ''}"></div>
+        <div class="input-group"><label>Artist</label><input id="f-artist" value="${s.artist || ''}"></div>
+      </div>
+      <div class="grid-2">
+        <div class="input-group"><label>Key</label><select id="f-key">${CHROMATIC.map(k => `<option ${k === s.key ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div class="input-group"><label>Category</label><select id="f-cat">${['Praise & Worship','Hymns','Contemporary','Slow Worship','Offering','Other'].map(c => `<option ${c === s.category ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      </div>
+      <div class="grid-2">
+        <div class="input-group"><label>BPM</label><input id="f-bpm" type="number" value="${s.bpm || ''}" inputmode="numeric"></div>
+        <div class="input-group"><label>Time</label><select id="f-time">${['4/4','3/4','6/8','2/4'].map(t => `<option ${t === s.timeSignature ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      </div>
+      <div class="input-group"><label>YouTube Link</label><input id="f-yt" value="${s.ytLink || ''}" inputmode="url"></div>
+      <div class="input-group"><label>Lyrics & Chords</label><textarea id="f-lyrics" style="min-height:160px;font-family:'Fira Code',monospace;font-size:13px">${s.lyrics || ''}</textarea></div>
+      <div class="input-group"><label>Notes</label><textarea id="f-notes">${s.notes || ''}</textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="updateSong('${s.id}')">Update</button>
+      </div>
+    </div>`;
+  }
+  else if (type === 'addPlan') {
+    title.textContent = '📋 New Service Plan';
+    const songOptions = state.songs.map(s => `<option value="${s.id}">${s.title} (${s.key || '?'})</option>`).join('');
+    body.innerHTML = `<div class="modal-form">
+      <div class="input-group"><label>Plan Title *</label><input id="p-title" placeholder="Sunday Morning Service"></div>
+      <div class="grid-2">
+        <div class="input-group"><label>Date</label><input id="p-date" type="date"></div>
+        <div class="input-group"><label>Type</label><select id="p-type"><option>Sunday Service</option><option>Mid-week</option><option>Special Event</option><option>Youth Service</option></select></div>
+      </div>
+      <div class="input-group"><label>Songs (hold Ctrl/Cmd for multiple)</label><select id="p-songs" multiple style="min-height:100px">${songOptions}</select></div>
+      <div class="input-group"><label>Notes</label><textarea id="p-notes" placeholder="Theme, special instructions..."></textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="savePlan()">Create Plan</button>
+      </div>
+    </div>`;
+  }
+  else if (type === 'addEvent') {
+    title.textContent = '📅 Add Event';
+    body.innerHTML = `<div class="modal-form">
+      <div class="input-group"><label>Event Title *</label><input id="e-title" placeholder="Sunday Service, Practice..."></div>
+      <div class="grid-2">
+        <div class="input-group"><label>Date *</label><input id="e-date" type="date"></div>
+        <div class="input-group"><label>Time</label><input id="e-time" type="time"></div>
+      </div>
+      <div class="grid-2">
+        <div class="input-group"><label>Type</label><select id="e-type"><option>Service</option><option>Meeting</option><option>Practice</option><option>Other</option></select></div>
+        <div class="input-group"><label>Location</label><input id="e-loc" placeholder="Main sanctuary..."></div>
+      </div>
+      <div class="input-group"><label>Description</label><textarea id="e-desc" placeholder="Additional details..."></textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="saveEvent()">Add Event</button>
+      </div>
+    </div>`;
+  }
+  else if (type === 'addToLineup') {
+    title.textContent = '🎵 Add to Lineup';
+    const available = state.songs.filter(s => !state.lineup.find(l => l.songId === s.id));
+    body.innerHTML = `<div class="modal-form">
+      <div class="input-group"><label>Select Song</label>
+        <select id="lu-song">
+          ${available.length === 0 ? '<option disabled>All songs already in lineup</option>' : available.map(s => `<option value="${s.id}">${s.title} (${s.key || '?'})</option>`).join('')}
+        </select>
+      </div>
+      <div class="input-group"><label>Override Key (optional)</label>
+        <select id="lu-key"><option value="">Use original key</option>${CHROMATIC.map(k => `<option>${k}</option>`).join('')}</select>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="saveLineupItem()" ${available.length === 0 ? 'disabled' : ''}>Add</button>
+      </div>
+    </div>`;
+  }
+  else if (type === 'addMember') {
+    state.pendingMemberPhoto = null;
+    title.textContent = '👤 Add Musician';
+    body.innerHTML = `<div class="modal-form">
+      <div style="text-align:center">
+        <div id="photo-upload-wrap">
+          <div class="photo-upload-btn" onclick="triggerPhotoUpload()">📷</div>
+          <div style="font-size:11px;color:var(--muted)">Tap to add photo (optional)</div>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhotoSelect(event)">
+      </div>
+      <div class="input-group"><label>Full Name *</label><input id="m-name" placeholder="Juan dela Cruz"></div>
+      <div class="input-group"><label>Role *</label>
+        <select id="m-role"><option>Worship Leader</option><option>Guitarist</option><option>Bassist</option><option>Drummer</option><option>Keys</option><option>Vocalist</option><option>Sound</option></select>
+      </div>
+      <div class="input-group"><label>Bio</label><textarea id="m-bio" placeholder="A little about this musician..." style="min-height:60px"></textarea></div>
+      <div class="grid-2">
+        <div class="input-group"><label>Email</label><input id="m-email" type="email" placeholder="juan@church.com" inputmode="email"></div>
+        <div class="input-group"><label>Phone</label><input id="m-phone" placeholder="+63 912..." inputmode="tel"></div>
+      </div>
+      <div class="input-group"><label>Notes</label><textarea id="m-notes" placeholder="Availability, instruments..."></textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="saveMember()">Add Member</button>
+      </div>
+    </div>`;
+  }
+  else if (type === 'assignTeam') {
+    title.textContent = '👥 Assign Team to Lineup';
+    body.innerHTML = `<div class="modal-form">
+      <div class="input-group"><label>Select Members</label>
+        <select id="at-members" multiple style="min-height:120px">
+          ${state.members.map(m => `<option value="${m.id}" ${state.lineupTeam.includes(m.id) ? 'selected' : ''}>${m.name} — ${m.role}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="saveTeamAssignment()">Assign</button>
+      </div>
+    </div>`;
+  }
+};
+
+window.triggerPhotoUpload = function() { document.getElementById('photo-input').click(); };
+
+window.handlePhotoSelect = async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { toast('Photo must be under 5MB', 'error'); return; }
+  const base64 = await fileToBase64(file);
+  const resized = await resizeImage(base64, 200);
+  state.pendingMemberPhoto = resized;
+  const wrap = document.getElementById('photo-upload-wrap');
+  if (wrap) wrap.innerHTML = `<img src="${resized}" class="photo-preview" onclick="triggerPhotoUpload()" title="Tap to change"><div style="font-size:11px;color:var(--green)">✓ Photo ready</div>`;
+};
+
+// ─── SAVE FUNCTIONS ────────────────────────────────────────────
+window.saveSong = async () => {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { toast('Song title required!', 'error'); return; }
+  const song = { title, artist: document.getElementById('f-artist').value.trim(), key: document.getElementById('f-key').value, category: document.getElementById('f-cat').value, bpm: document.getElementById('f-bpm').value, timeSignature: document.getElementById('f-time').value, ytLink: document.getElementById('f-yt').value.trim(), lyrics: document.getElementById('f-lyrics').value, notes: document.getElementById('f-notes').value.trim() };
+  closeModal();
+  toast(`"${title}" added!`, 'success');
+  await fbAdd('songs', song);
+};
+
+window.openEditSong = id => { const s = state.songs.find(x => x.id === id); openModal('editSong', s); };
+
+window.updateSong = async id => {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { toast('Title required!', 'error'); return; }
+  const data = { title, artist: document.getElementById('f-artist').value.trim(), key: document.getElementById('f-key').value, category: document.getElementById('f-cat').value, bpm: document.getElementById('f-bpm').value, timeSignature: document.getElementById('f-time').value, ytLink: document.getElementById('f-yt').value.trim(), lyrics: document.getElementById('f-lyrics').value, notes: document.getElementById('f-notes').value.trim() };
+  Object.assign(state.currentSong, data);
+  state.semitone = 0;
+  closeModal();
+  renderSongDetail();
+  toast('Song updated!', 'success');
+  await fbUpdate('songs', id, data);
+};
+
+window.savePlan = async () => {
+  const title = document.getElementById('p-title').value.trim();
+  if (!title) { toast('Title required!', 'error'); return; }
+  const songIds = Array.from(document.getElementById('p-songs').selectedOptions).map(o => o.value);
+  const plan = { title, date: document.getElementById('p-date').value, type: document.getElementById('p-type').value, songIds, notes: document.getElementById('p-notes').value.trim() };
+  closeModal();
+  toast('Plan created!', 'success');
+  await fbAdd('plans', plan);
+};
+
+window.saveEvent = async () => {
+  const title = document.getElementById('e-title').value.trim();
+  const date = document.getElementById('e-date').value;
+  if (!title || !date) { toast('Title and date required!', 'error'); return; }
+  const ev = { title, date, time: document.getElementById('e-time').value, type: document.getElementById('e-type').value, location: document.getElementById('e-loc').value.trim(), description: document.getElementById('e-desc').value.trim() };
+  closeModal();
+  toast('Event added!', 'success');
+  await fbAdd('events', ev);
+};
+
+window.saveLineupItem = async () => {
+  const songId = document.getElementById('lu-song').value;
+  const key = document.getElementById('lu-key').value;
+  if (!songId) return;
+  const s = state.songs.find(x => x.id === songId);
+  const newLineup = [...state.lineup, { songId, key: key || s.key }];
+  closeModal();
+  toast(`"${s.title}" added to lineup!`, 'success');
+  await fbSetDoc('config', 'lineup', { items: newLineup, notes: state.lineupNotes, team: state.lineupTeam });
+};
+
+window.saveMember = async () => {
+  const name = document.getElementById('m-name').value.trim();
+  if (!name) { toast('Name required!', 'error'); return; }
+  const member = { name, role: document.getElementById('m-role').value, bio: document.getElementById('m-bio').value.trim(), email: document.getElementById('m-email').value.trim(), phone: document.getElementById('m-phone').value.trim(), notes: document.getElementById('m-notes').value.trim(), photo: state.pendingMemberPhoto || '', photos: [] };
+  state.pendingMemberPhoto = null;
+  closeModal();
+  toast(`${name} added!`, 'success');
+  await fbAdd('members', member);
+};
+
+window.saveTeamAssignment = async () => {
+  const team = Array.from(document.getElementById('at-members').selectedOptions).map(o => o.value);
+  closeModal();
+  toast('Team assigned!', 'success');
+  await fbSetDoc('config', 'lineup', { items: state.lineup, notes: state.lineupNotes, team });
+};
+
+// ─── PROMPT MODAL ──────────────────────────────────────────────
+function showPromptModal(title, label, val, cb) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = `<div class="modal-form">
+    <div class="input-group"><label>${label}</label><input id="prompt-val" value="${val || ''}" placeholder="https://www.youtube.com/watch?v=..." inputmode="url"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" id="prompt-ok">Save</button>
+    </div>
+  </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('prompt-ok').onclick = () => { cb(document.getElementById('prompt-val').value); closeModal(); };
+}
+
+window.closeModal = () => { document.getElementById('modal-overlay').classList.remove('open'); };
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+
+// ─── CUSTOM CONFIRM ────────────────────────────────────────────
+let confirmResolveFunc = null;
+window.confirmResolve = function(val) {
+  document.getElementById('confirm-overlay').classList.remove('open');
+  if (confirmResolveFunc) { confirmResolveFunc(val); confirmResolveFunc = null; }
+};
+
+function customConfirm(msg, title = 'Are you sure?', okLabel = 'Delete') {
+  return new Promise(resolve => {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = msg;
+    document.getElementById('confirm-ok-btn').textContent = okLabel;
+    document.getElementById('confirm-overlay').classList.add('open');
+    confirmResolveFunc = resolve;
+  });
+}
+
+// ─── SIDEBAR ───────────────────────────────────────────────────
+let sidebarCollapsed = false;
+window.toggleSidebar = () => {
+  sidebarCollapsed = !sidebarCollapsed;
+  document.getElementById('sidebar').classList.toggle('collapsed', sidebarCollapsed);
+};
+
+// ─── CLOCK ─────────────────────────────────────────────────────
+function updateClock() {
+  const el = document.getElementById('clock');
+  if (el) el.textContent = new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── TOAST ─────────────────────────────────────────────────────
+window.toast = (msg, type = 'success') => {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `${type === 'success' ? '✓' : type === 'info' ? 'ℹ' : '✗'} ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.cssText += 'opacity:0;transform:translateY(10px);transition:.3s'; setTimeout(() => t.remove(), 300); }, 3000);
+};
+
+// ─── INIT ──────────────────────────────────────────────────────
+setupListeners();
+renderBeatDots();
+</script>
+</body>
+</html>
